@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="./icd10-data.js"></script>
+<script src="./icd9-data.js"></script>
+<style>
+  body { margin:0; font-family:'Inter',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  * { box-sizing:border-box; }
+  table { border-collapse:collapse; }
+  a { color:#2563eb; }
+  a:hover { color:#1d4ed8; }
+  input, select { font-family:inherit; }
+</style>
+</helmet>
+
+<div style="display:flex; height:100vh; background:#f4f6fb; color:#1e293b; position:relative;">
+
+  <!-- SIDEBAR -->
+  <aside style="background-color: #3DA3AD">
+    <div style="padding: 0 16px 12px; margin-bottom: 8px; border-bottom: 1px solid #e2e8f0; font-weight: 700; color: #1e293b; font-size: 13px; line-height: 1.4; white-space: nowrap; border-radius: 0px; overflow: hidden; font-family: Arial">🏥 LOGBOOK MPP<br>RS Murni Teguh Ciledug</div>
+    <div style="padding:0 12px; display:flex; flex-direction:column; gap:2px;">
+      <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="5">
+        <div onClick="{{ item.onClick }}" style="{{ item.style }}" style-hover="background:#f8fafc;">
+          <span style="{{ item.dotStyle }}"></span>
+          <span style="color: #000000">{{ item.label }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="margin-top:auto; padding:12px 16px 0; border-top:1px solid #e2e8f0;">
+      <button onClick="{{ refreshData }}" style="width:100%; display:flex; align-items:center; justify-content:center; gap:6px; height:34px; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; color:#334155; font-size:12.5px; cursor:pointer;" style-hover="background:#eff6ff; border-color:#93c5fd;">🔄 {{ refreshLabel }}</button>
+    </div>
+  </aside>
+  <sc-if value="{{ showBackdrop }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ toggleSidebar }}" style="position:absolute; inset:0; background:rgba(15,23,42,0.35); z-index:25;"></div>
+  </sc-if>
+
+  <div style="flex:1; display:flex; flex-direction:column; min-width:0;">
+    <!-- HEADER -->
+    <div style="height: 56px; flex: none; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 14px; padding: 0 20px; background-color: #40A3AC">
+      <button onClick="{{ toggleSidebar }}" style="width:34px; height:34px; flex:none; border-radius:8px; border:1px solid #e2e8f0; background:#f8fafc; color:#334155; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;" style-hover="background:#eff6ff;">☰</button>
+      <div style="font-weight: 600; color: #FFFFFF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 26px">{{ pageTitle }}</div>
+    </div>
+
+    <!-- ============ DASHBOARD PAGE ============ -->
+    <sc-if value="{{ isDashboard }}" hint-placeholder-val="{{ true }}">
+      <div style="flex: 1; padding: 16px; overflow: auto; display: flex; flex-direction: column; gap: 12px; background: linear-gradient(180deg, #2AB2C1, #A2ECF3, #FFFFFF)">
+
+        <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+            <div style="font-weight:600; color:#334155; font-size:14px;">🛏️ Jumlah Pasien Rawat Inap</div>
+            <input type="date" value="{{ tanggalRanap }}" onChange="{{ onTanggalRanapChange }}" style="height:28px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:12.5px;">
+            <div style="font-size:22px; font-weight:700; color:#2563eb; margin-left:6px;">{{ jumlahRanapAktif }}</div>
+          </div>
+          <div style="font-size:11px; color:#94a3b8; margin-bottom:10px;">↻ diupdate setiap jam 17:00</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div>
+              <div style="font-size:11px; color:#64748b; margin-bottom:4px;">Pasien masuk hari ini</div>
+              <input type="text" value="{{ pasienMasukHariIni }}" onChange="{{ onPasienMasukChange }}" placeholder="tulis catatan…" style="width:100%; height:32px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:13px;">
+            </div>
+            <div>
+              <div style="font-size:11px; color:#64748b; margin-bottom:4px;">Pasien pulang hari ini</div>
+              <input type="text" value="{{ pasienPulangHariIni }}" onChange="{{ onPasienPulangChange }}" placeholder="tulis catatan…" style="width:100%; height:32px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:13px;">
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px;">
+          <sc-for list="{{ statCards }}" as="s" hint-placeholder-count="4">
+            <div style="border:1px solid #e2e8f0; border-radius:10px; padding:12px; background:#f8fafc;">
+              <div style="font-size:22px; font-weight:700; color:#2563eb;">{{ s.num }}</div>
+              <div style="font-size:12px; color:#64748b; margin-top:2px;">{{ s.label }}</div>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <div style="flex:1.2; min-width:280px; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px; display:flex; flex-direction:column; height:280px; overflow:auto;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+              <div style="font-weight:600; color:#334155; font-size:14px;">✅ To Do List MPP — Hari Ini</div>
+              <button onClick="{{ startAddTodo }}" style="font-size:12px; padding:0 12px; height:28px; border-radius:999px; border:2px solid #cbd5e1; background:#fff; color:#475569; cursor:pointer;">+ Tambah</button>
+            </div>
+            <sc-for list="{{ todos }}" as="t" hint-placeholder-count="4">
+              <div style="display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px dashed #e2e8f0; font-size:13.5px;">
+                <span onClick="{{ t.onToggle }}" style="{{ t.boxStyle }}"></span>
+                <span onClick="{{ t.onToggle }}" style="{{ t.textStyle }} flex:1; cursor:pointer;">{{ t.text }}</span>
+                <span onClick="{{ t.onDelete }}" style="cursor:pointer; color:#cbd5e1; font-size:14px;" style-hover="color:#dc2626;">🗑</span>
+              </div>
+            </sc-for>
+            <sc-if value="{{ isAddingTodo }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; align-items:center; gap:8px; padding:6px 0;">
+                <input type="text" value="{{ newTodoText }}" onChange="{{ onNewTodoChange }}" placeholder="tulis to-do baru…" autoFocus="{{ true }}" style="flex:1; height:28px; border:1px solid #2563eb; border-radius:6px; padding:0 8px; font-size:13px;">
+                <button onClick="{{ commitNewTodo }}" style="font-size:12px; padding:0 10px; height:28px; border-radius:999px; background:#2563eb; color:#fff; border:none; cursor:pointer;">Simpan</button>
+              </div>
+            </sc-if>
+            <div style="margin-top:auto; padding-top:8px; border-top:1px dashed #cbd5e1; font-size:11px; color:#94a3b8;">↳ tersimpan otomatis ke Kegiatan Harian MPP (terlihat oleh Direktur)</div>
+          </div>
+
+          <div style="flex:1; min-width:260px; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px; display:flex; flex-direction:column; height:280px; overflow:auto;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+              <div style="font-weight:600; color:#334155; font-size:14px;">🗓️ Rekap Bulanan MPP</div>
+              <input type="month" value="{{ dashboardRekapMonth }}" onChange="{{ onDashboardRekapMonthChange }}" style="font-size:12px; padding:0 8px; height:28px; border-radius:999px; border:2px solid #3b82f6; color:#2563eb; background:#eff6ff;">
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px;">
+              <div style="display:flex; justify-content:space-between; border-bottom:1px dashed #e2e8f0; padding-bottom:4px;" title="{{ borFormula }}"><span>Bed Occupancy Rate (BOR)ℹ️</span><span style="color:#2563eb;">{{ dashboardStats.bor }}</span></div>
+              <div style="display:flex; justify-content:space-between; border-bottom:1px dashed #e2e8f0; padding-bottom:4px;"><span>Kasus transit &gt;6 jam</span><span style="color:#2563eb;">{{ dashboardStats.transitCount }}</span></div>
+              <div style="display:flex; justify-content:space-between; border-bottom:1px dashed #e2e8f0; padding-bottom:4px;"><span>Unit Cost Ranap</span><span style="color:#2563eb;">{{ dashboardStats.unitCost }}</span></div>
+              <div style="display:flex; justify-content:space-between;"><span>Total Klaim INACBGs Ranap</span><span style="color:#2563eb;">{{ dashboardStats.totalKlaim }}</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="flex:1; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px; overflow:auto;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+            <div style="font-weight:600; color:#334155; font-size:14px;">⚠️ Kendala Layanan / Catatan Tambahan</div>
+            <div style="display:flex; gap:8px;">
+              <button onClick="{{ addKendalaRow }}" style="font-size:12px; padding:0 12px; height:28px; border-radius:999px; border:2px solid #cbd5e1; background:#fff; color:#475569; cursor:pointer;">+ Tambah</button>
+              <sc-if value="{{ isAddingKendala }}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{ saveKendala }}" style="font-size:12px; padding:0 14px; height:28px; border-radius:999px; background:#2563eb; color:#fff; border:none; cursor:pointer;">SAVE</button>
+              </sc-if>
+            </div>
+          </div>
+          <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">masuk ke Rekap Bulanan · data terbaru di atas</div>
+          <table style="width:100%; font-size:12px; border:1px solid #cbd5e1;">
+            <thead>
+              <tr style="background:#eff6ff;">
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Tanggal</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Kendala / Catatan</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Rekomendasi MPP / Komite</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Hasil Rekomendasi</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Progress</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{ kendalaRows }}" as="r" hint-placeholder-count="2">
+                <tr>
+                  <td style="border:1px solid #cbd5e1; padding:4px;"><input type="date" value="{{ r.tgl }}" onChange="{{ r.onTglChange }}" style="width:100%; border:none; font-size:12px; padding:4px;"></td>
+                  <td style="border:1px solid #cbd5e1; padding:4px;"><input type="text" value="{{ r.kendala }}" onChange="{{ r.onKendalaChange }}" style="width:100%; border:none; font-size:12px; padding:4px;"></td>
+                  <td style="border:1px solid #cbd5e1; padding:4px;"><input type="text" value="{{ r.rekomendasiMpp }}" onChange="{{ r.onRekomendasiMppChange }}" style="width:100%; border:none; font-size:12px; padding:4px;"></td>
+                  <td style="border:1px solid #cbd5e1; padding:4px;"><input type="text" value="{{ r.solusi }}" onChange="{{ r.onSolusiChange }}" style="width:100%; border:none; font-size:12px; padding:4px;"></td>
+                  <td style="border:1px solid #cbd5e1; padding:4px;">
+                    <select value="{{ r.progress }}" onChange="{{ r.onProgressChange }}" style="{{ r.progressStyle }}">
+                      <option value="PROSES">PROSES</option>
+                      <option value="SELESAI">SELESAI</option>
+                    </select>
+                  </td>
+                  <td style="border:1px solid #cbd5e1; padding:4px; text-align:center;"><span onClick="{{ r.onDelete }}" style="cursor:pointer; color:#cbd5e1;" style-hover="color:#dc2626;">🗑</span></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ============ RAWAT INAP — LIST ============ -->
+    <sc-if value="{{ isRawatInapList }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1; padding:16px; overflow:auto; display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select value="{{ inapFilter.status }}" onChange="{{ onInapFilterStatusChange }}" style="font-size:12px; padding:0 10px; height:28px; border-radius:999px; border:2px solid #cbd5e1; color:#475569; background:#fff;">
+            <option value="Semua">Semua Status</option>
+            <option value="Inpatients">Inpatients</option>
+            <option value="Discharged">Discharged</option>
+          </select>
+          <select value="{{ inapFilter.ruang }}" onChange="{{ onInapFilterRuangChange }}" style="font-size:12px; padding:0 10px; height:28px; border-radius:999px; border:2px solid #cbd5e1; color:#475569; background:#fff;">
+            <option value="Semua">▾ Semua Ruang</option>
+            <sc-for list="{{ ruangOptions }}" as="o" hint-placeholder-count="5"><option value="{{ o }}">{{ o }}</option></sc-for>
+          </select>
+          <select value="{{ inapFilter.jaminan }}" onChange="{{ onInapFilterJaminanChange }}" style="font-size:12px; padding:0 10px; height:28px; border-radius:999px; border:2px solid #cbd5e1; color:#475569; background:#fff;">
+            <option value="Semua">▾ Semua Jaminan</option>
+            <sc-for list="{{ jaminanOptions }}" as="o" hint-placeholder-count="5"><option value="{{ o }}">{{ o }}</option></sc-for>
+          </select>
+          <select value="{{ inapFilter.dpjp }}" onChange="{{ onInapFilterDpjpChange }}" style="font-size:12px; padding:0 10px; height:28px; border-radius:999px; border:2px solid #cbd5e1; color:#475569; background:#fff;">
+            <option value="Semua">▾ Semua DPJP</option>
+            <sc-for list="{{ dpjpOptions }}" as="o" hint-placeholder-count="5"><option value="{{ o }}">{{ o }}</option></sc-for>
+          </select>
+          <input type="month" value="{{ inapFilter.bulan }}" onChange="{{ onInapFilterBulanChange }}" style="font-size:12px; padding:0 10px; height:28px; border-radius:999px; border:2px solid #3b82f6; color:#2563eb; background:#eff6ff;">
+          <button onClick="{{ addNewPatient }}" style="margin-left:auto; font-size:12px; padding:0 14px; height:28px; border-radius:999px; background:#2563eb; color:#fff; border:none; cursor:pointer;">+ Tambah Pasien</button>
+          <button onClick="{{ downloadInapExcel }}" style="font-size:12px; padding:0 14px; height:28px; border-radius:999px; border:2px solid #cbd5e1; background:#fff; color:#475569; cursor:pointer;">⬇ Export ke Excel/Sheets</button>
+        </div>
+        <table style="width:100%; font-size:12px; border:1px solid #cbd5e1;">
+          <thead>
+            <tr style="background:#eff6ff;">
+              <sc-for list="{{ rawatInapHeaders }}" as="h" hint-placeholder-count="12">
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">{{ h }}</th>
+              </sc-for>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{ rawatInapRows }}" as="r" hint-placeholder-count="3">
+              <tr onClick="{{ r.onClick }}" style="cursor:pointer;" style-hover="background:rgba(37,99,235,0.05);">
+                <td style="border:1px solid #cbd5e1; padding:6px;"><span style="{{ r.statusStyle }}">{{ r.status }}</span></td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.jaminan }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.ruang }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.nama }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.dpjp }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.dx }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px; color:#dc2626;">{{ r.los }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.billFmt }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.costFmt }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px; color:#2563eb;">{{ r.claimInacbgsFmt }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px; color:#2563eb;">{{ r.claimPct }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px; color:#dc2626;">{{ r.unclaimPct }}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+        <div style="font-size:11px; color:#94a3b8;">↳ klik baris untuk edit detail pasien; LOS berjalan otomatis sampai status diubah ke Discharged &amp; tgl pulang diisi</div>
+      </div>
+    </sc-if>
+
+    <!-- ============ RAWAT INAP — DETAIL ============ -->
+    <sc-if value="{{ isRawatInapDetail }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1; padding:16px; overflow:auto; display:flex; gap:12px; flex-wrap:wrap;">
+        <div style="flex:1.2; min-width:340px; display:flex; flex-direction:column; gap:12px;">
+          <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+            <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">IDENTITAS PASIEN</div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px;">
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Status</div>
+                <select value="{{ draft.status }}" onChange="{{ onDraftStatusChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; font-size:13px;">
+                  <sc-for list="{{ statusOptions }}" as="o" hint-placeholder-count="2"><option value="{{ o }}">{{ o }}</option></sc-for>
+                </select>
+              </div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Jaminan</div>
+                <select value="{{ draft.jaminan }}" onChange="{{ onDraftJaminanChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; font-size:13px;">
+                  <sc-for list="{{ jaminanOptions }}" as="o" hint-placeholder-count="8"><option value="{{ o }}">{{ o }}</option></sc-for>
+                </select>
+              </div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Ruang</div>
+                <select value="{{ draft.ruang }}" onChange="{{ onDraftRuangChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; font-size:13px;">
+                  <sc-for list="{{ ruangOptions }}" as="o" hint-placeholder-count="11"><option value="{{ o }}">{{ o }}</option></sc-for>
+                </select>
+              </div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Nama / RM</div><input type="text" value="{{ draft.nama }}" onChange="{{ onDraftNamaChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:13px;"></div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">DPJP</div><input type="text" value="{{ draft.dpjp }}" onChange="{{ onDraftDpjpChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:13px;"></div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">LOS (otomatis)</div><div style="height:32px; border-radius:6px; background:#fff; border:1px solid #cbd5e1; display:flex; align-items:center; justify-content:center; font-size:13px; color:#2563eb;">{{ draftLos }}</div></div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Tgl Masuk</div><input type="date" value="{{ draft.tglMasuk }}" onChange="{{ onDraftTglMasukChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:13px;"></div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Tgl Pulang</div><input type="date" value="{{ draft.tglPulang }}" onChange="{{ onDraftTglPulangChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:13px;"></div>
+            </div>
+          </div>
+
+          <div style="border:1px solid #fde68a; border-radius:10px; background:rgba(255,251,235,0.4); padding:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+              <div style="font-weight:600; color:#334155; font-size:14px;">DIAGNOSIS — ICD-10 → Syarat Klaim Otomatis</div>
+              <button onClick="{{ addDiagnosis }}" style="font-size:12px; padding:0 12px; height:28px; border-radius:999px; border:2px solid #cbd5e1; background:#fff; color:#475569; cursor:pointer;">+ Dx</button>
+            </div>
+            <sc-for list="{{ draftDiagnoses }}" as="dx" hint-placeholder-count="2">
+              <div style="border:1px dashed #cbd5e1; border-radius:8px; padding:10px; margin-bottom:8px; background:#fff;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px; font-size:13.5px; gap:8px; position:relative;">
+                  <input type="text" value="{{ dx.label }}" onChange="{{ dx.onLabelChange }}" onFocus="{{ dx.onFocus }}" onBlur="{{ dx.onBlur }}" placeholder="ketik kode ICD-10 (cth. A00) atau nama diagnosis…" style="flex:1; border:1px solid #cbd5e1; border-radius:6px; padding:4px 8px; font-size:13px; font-weight:600;">
+                  <button onClick="{{ dx.onDelete }}" style="font-size:11px; padding:0 10px; height:24px; border-radius:999px; border:1px solid #fca5a5; color:#dc2626; background:#fff; cursor:pointer;">Hapus Dx</button>
+                  <sc-if value="{{ dx.showDropdown }}" hint-placeholder-val="{{ false }}">
+                    <div style="position:absolute; top:100%; left:0; right:52px; z-index:20; background:#fff; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 6px 18px rgba(15,23,42,0.12); max-height:220px; overflow:auto; margin-top:2px;">
+                      <sc-for list="{{ dx.matches }}" as="m" hint-placeholder-count="4">
+                        <div onMouseDown="{{ m.onSelect }}" style="padding:7px 10px; font-size:12.5px; cursor:pointer; border-bottom:1px solid #f1f5f9;" style-hover="background:#eff6ff;"><b style="color:#2563eb;">{{ m.code }}</b> — {{ m.desc }}</div>
+                      </sc-for>
+                      <sc-if value="{{ dx.noMatch }}" hint-placeholder-val="{{ false }}">
+                        <div style="padding:7px 10px; font-size:12px; color:#94a3b8;">Tidak ada kode ICD-10 yang cocok</div>
+                      </sc-if>
+                    </div>
+                  </sc-if>
+                </div>
+                <div style="font-size:10.5px; color:#94a3b8; margin-bottom:6px;">Pilih dari daftar ICD-10 (buku yang diupload) untuk mengisi diagnosis; syarat klaim otomatis muncul hanya bila diagnosis cocok dengan BA Kesepakatan BPJS.</div>
+                <sc-if value="{{ dx.hasChecklist }}" hint-placeholder-val="{{ false }}">
+                  <div style="font-size:11px; color:#64748b; margin-bottom:4px;">✅ Syarat klaim:</div>
+                  <sc-for list="{{ dx.checklist }}" as="c" hint-placeholder-count="4">
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                      <span onClick="{{ c.onToggle }}" style="{{ c.boxStyle }}"></span>
+                      <input type="text" value="{{ c.label }}" onChange="{{ c.onLabelChange }}" placeholder="nama syarat klaim…" style="width:220px; flex:none; border:1px solid #e2e8f0; border-radius:6px; padding:4px 8px; font-size:12.5px;">
+                      <input type="text" value="{{ c.note }}" onChange="{{ c.onNoteChange }}" placeholder="hasil / catatan…" style="flex:1; border:1px solid #e2e8f0; border-radius:6px; padding:4px 8px; font-size:12px;">
+                      <span onClick="{{ c.onDelete }}" style="cursor:pointer; color:#cbd5e1; font-size:13px;" style-hover="color:#dc2626;">🗑</span>
+                    </div>
+                  </sc-for>
+                </sc-if>
+                <button onClick="{{ dx.addChecklistItem }}" style="font-size:11px; padding:0 10px; height:24px; border-radius:999px; border:1px dashed #cbd5e1; background:#fff; color:#475569; cursor:pointer;">+ Tambah Syarat Klaim</button>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+              <div style="font-weight:600; color:#334155; font-size:14px;">TINDAKAN — ICD-9</div>
+              <button onClick="{{ addTindakan }}" style="font-size:12px; padding:0 12px; height:28px; border-radius:999px; border:2px solid #cbd5e1; background:#fff; color:#475569; cursor:pointer;">+ Tindakan</button>
+            </div>
+            <div style="font-size:10.5px; color:#94a3b8; margin-bottom:8px;">Buku ICD-9 menyusul diupload — ketik kode/nama tindakan, syarat klaim otomatis hanya "Laporan Operasi"</div>
+            <sc-for list="{{ draftTindakan }}" as="tk" hint-placeholder-count="1">
+              <div style="border:1px dashed #cbd5e1; border-radius:8px; padding:10px; margin-bottom:8px; background:#fff; position:relative;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                  <input type="text" value="{{ tk.label }}" onChange="{{ tk.onLabelChange }}" onFocus="{{ tk.onFocus }}" onBlur="{{ tk.onBlur }}" placeholder="ketik kode ICD-9 atau nama tindakan…" style="flex:1; border:1px solid #cbd5e1; border-radius:6px; padding:4px 8px; font-size:13px; font-weight:600;">
+                  <button onClick="{{ tk.onDelete }}" style="font-size:11px; padding:0 10px; height:24px; border-radius:999px; border:1px solid #fca5a5; color:#dc2626; background:#fff; cursor:pointer;">Hapus</button>
+                  <sc-if value="{{ tk.showDropdown }}" hint-placeholder-val="{{ false }}">
+                    <div style="position:absolute; top:36px; left:0; right:80px; z-index:20; background:#fff; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 6px 18px rgba(15,23,42,0.12); max-height:160px; overflow:auto;">
+                      <sc-for list="{{ tk.matches }}" as="m" hint-placeholder-count="3">
+                        <div onMouseDown="{{ m.onSelect }}" style="padding:7px 10px; font-size:12.5px; cursor:pointer; border-bottom:1px solid #f1f5f9;" style-hover="background:#eff6ff;"><b style="color:#2563eb;">{{ m.code }}</b> — {{ m.desc }}</div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                </div>
+
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+              <div style="font-weight:600; color:#334155; font-size:14px;">REMARKS</div>
+              <button onClick="{{ addRemark }}" style="font-size:12px; padding:0 12px; height:28px; border-radius:999px; border:2px solid #cbd5e1; background:#fff; color:#475569; cursor:pointer;">+ Tambah</button>
+            </div>
+            <sc-for list="{{ draftRemarks }}" as="rm" hint-placeholder-count="2">
+              <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px dashed #e2e8f0; padding-bottom: 6px; margin-bottom: 6px; position: relative">
+                <input type="text" value="{{ rm.text }}" onChange="{{ rm.onChange }}" style="flex:1; border:1px solid #e2e8f0; border-radius:6px; padding:4px 8px; font-size:12.5px;">
+                <span onClick="{{ rm.onDelete }}" style="cursor:pointer; color:#cbd5e1;" style-hover="color:#dc2626;">🗑</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="flex:1; min-width:300px; display:flex; flex-direction:column; gap:12px;">
+          <div style="border:1px solid #fde68a; border-radius:10px; background:rgba(255,251,235,0.4); padding:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+              <div style="font-weight:600; color:#334155; font-size:14px;">$$$</div>
+              <span style="font-size:10px; padding:0 8px; height:20px; border-radius:999px; background:#eff6ff; border:1px solid #3b82f6; color:#2563eb; display:flex; align-items:center;">🤖 AI</span>
+            </div>
+            <div style="margin-bottom:8px;">
+              <div style="font-size:11px; color:#64748b; margin-bottom:4px;">Bill Total</div><input type="text" value="{{ draft.billTotalInput }}" onChange="{{ onDraftBillChange }}" placeholder="cth. 180000000" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:13px;">
+            </div>
+            <div style="font-size:11px; color:#64748b; margin-bottom:4px;">Cost / BHP — breakdown</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+              <div><div style="font-size:10.5px; color:#94a3b8; margin-bottom:2px;">Medical Gas</div><input type="text" value="{{ draft.cost.medicalGasInput }}" onChange="{{ onCostMedicalGasChange }}" style="height:30px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;"></div>
+              <div><div style="font-size:10.5px; color:#94a3b8; margin-bottom:2px;">Medical Supplies</div><input type="text" value="{{ draft.cost.medicalSuppliesInput }}" onChange="{{ onCostMedicalSuppliesChange }}" style="height:30px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;"></div>
+              <div><div style="font-size:10.5px; color:#94a3b8; margin-bottom:2px;">Medicine</div><input type="text" value="{{ draft.cost.medicineInput }}" onChange="{{ onCostMedicineChange }}" style="height:30px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;"></div>
+              <div><div style="font-size:10.5px; color:#94a3b8; margin-bottom:2px;">Ambulance</div><input type="text" value="{{ draft.cost.ambulanceInput }}" onChange="{{ onCostAmbulanceChange }}" style="height:30px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;"></div>
+              <div><div style="font-size:10.5px; color:#94a3b8; margin-bottom:2px;">Lab</div><input type="text" value="{{ draft.cost.labInput }}" onChange="{{ onCostLabChange }}" style="height:30px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;"></div>
+              <div><div style="font-size:10.5px; color:#94a3b8; margin-bottom:2px;">Blood Bank</div><input type="text" value="{{ draft.cost.bloodBankInput }}" onChange="{{ onCostBloodBankChange }}" style="height:30px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;"></div>
+              <div style="display:flex; flex-direction:column; justify-content:flex-end;"><div style="font-size:10.5px; color:#94a3b8; margin-bottom:2px;">Total Cost/BHP</div><div style="height:30px; display:flex; align-items:center; font-size:12.5px; font-weight:600; color:#2563eb;">{{ draftCostTotalFmt }}</div></div>
+            </div>
+            <div style="font-size:11px; color:#64748b; margin-bottom:4px;">Estimasi Klaim <span style="color:#94a3b8;">(saran AI, bisa edit)</span></div>
+            <input type="text" value="{{ draft.estimasiKlaimInput }}" onChange="{{ onDraftEstimasiChange }}" style="height:32px; width:100%; border-radius:6px; background:#fffbeb; border:1px solid #fcd34d; padding:0 8px; font-size:13.5px; color:#2563eb; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:13.5px; border-top:1px dashed #cbd5e1; padding-top:8px;">
+              <span>Claim <b style="color:#2563eb;">{{ draftClaimPct }}</b></span>
+              <span>Unclaim <b style="color:#dc2626;">{{ draftUnclaimPct }}</b></span>
+            </div>
+          </div>
+          <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+            <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">ADMINISTRATIF CASE MANAGER</div>
+            <div style="display:flex; flex-direction:column; gap:8px; font-size:13.5px;">
+              <sc-for list="{{ adminChecklist }}" as="a" hint-placeholder-count="3">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;" onClick="{{ a.onToggle }}">
+                  <span style="{{ a.boxStyle }}"></span>{{ a.label }}
+                </label>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button onClick="{{ saveAndBackInap }}" style="flex:1; height:36px; border-radius:999px; background:#2563eb; border:2px solid #2563eb; color:#fff; font-size:13px; cursor:pointer;">← Simpan &amp; Kembali ke List</button>
+            <button onClick="{{ cancelInapEdit }}" style="height:36px; padding:0 18px; border-radius:999px; background:#fff; border:2px solid #cbd5e1; color:#475569; font-size:13px; cursor:pointer;">Batal</button>
+            <button onClick="{{ deletePatient }}" style="height:36px; padding:0 18px; border-radius:999px; background:#fff; border:2px solid #fca5a5; color:#dc2626; font-size:13px; cursor:pointer;">Hapus Pasien</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ============ RAWAT JALAN — LIST ============ -->
+    <sc-if value="{{ isRawatJalanList }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1; padding:16px; overflow:auto; display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select value="{{ jalanFilter.state }}" onChange="{{ onJalanFilterStateChange }}" style="font-size:12px; padding:0 10px; height:28px; border-radius:999px; border:2px solid #cbd5e1; color:#475569; background:#fff;">
+            <option value="Semua">Semua Status</option>
+            <option value="Proses">Proses</option>
+            <option value="Eskalasi">Eskalasi</option>
+            <option value="Selesai">Selesai</option>
+          </select>
+          <select value="{{ jalanFilter.unit }}" onChange="{{ onJalanFilterUnitChange }}" style="font-size:12px; padding:0 10px; height:28px; border-radius:999px; border:2px solid #cbd5e1; color:#475569; background:#fff;">
+            <option value="Semua">▾ Semua Asal Unit</option>
+            <option value="IGD">IGD</option>
+            <option value="Poliklinik">Poliklinik</option>
+          </select>
+          <select value="{{ jalanFilter.shift }}" onChange="{{ onJalanFilterShiftChange }}" style="font-size:12px; padding:0 10px; height:28px; border-radius:999px; border:2px solid #cbd5e1; color:#475569; background:#fff;">
+            <option value="Semua">▾ Semua Shift</option>
+            <option value="Pagi">Pagi</option>
+            <option value="Sore">Sore</option>
+            <option value="Malam">Malam</option>
+          </select>
+          <input type="month" value="{{ jalanFilter.bulan }}" onChange="{{ onJalanFilterBulanChange }}" style="font-size:12px; padding:0 10px; height:28px; border-radius:999px; border:2px solid #3b82f6; color:#2563eb; background:#eff6ff;">
+          <button onClick="{{ downloadJalanExcel }}" style="margin-left:auto; font-size:12px; padding:0 12px; height:28px; border-radius:999px; border:2px solid #cbd5e1; background:#fff; color:#475569; cursor:pointer;">⬇ Export ke Excel/Sheets</button>
+          <button onClick="{{ openRawatJalanForm }}" style="font-size:12px; padding:0 12px; height:28px; border-radius:999px; background:#2563eb; color:#fff; border:none; cursor:pointer;">+ Baru</button>
+        </div>
+        <table style="width:100%; font-size:11px; border:1px solid #cbd5e1;">
+          <thead>
+            <tr style="background:#eff6ff;">
+              <sc-for list="{{ rawatJalanHeaders }}" as="h" hint-placeholder-count="10">
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">{{ h }}</th>
+              </sc-for>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{ rawatJalanRows }}" as="r" hint-placeholder-count="3">
+              <tr onClick="{{ r.onClick }}" style="{{ r.rowStyle }} cursor:pointer;" style-hover="background:rgba(37,99,235,0.05);">
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.tglShift }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.rm }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.nama }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.unit }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px; background:#fffbeb;">{{ r.statusAlur }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px; color:#dc2626;">{{ r.transitJam }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.jamDatang }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.hasilKoordinasi }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.tujuan }}</td>
+                <td style="border:1px solid #cbd5e1; padding:6px;"><span style="{{ r.stateStyle }}">{{ r.state }}</span></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+        <div style="font-size:11px; color:#94a3b8;">↳ diurutkan dari tanggal paling baru; klik baris untuk edit</div>
+      </div>
+    </sc-if>
+
+    <!-- ============ RAWAT JALAN — FORM ============ -->
+    <sc-if value="{{ isRawatJalanForm }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1; padding:16px; overflow:auto; display:flex; gap:12px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:320px; display:flex; flex-direction:column; gap:12px;">
+          <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+            <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">IDENTITAS &amp; SHIFT</div>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px;">
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Tanggal</div><input type="date" value="{{ rjDraft.tgl }}" onChange="{{ onRjTglChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 6px; font-size:12.5px;"></div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Shift</div>
+                <select value="{{ rjDraft.shift }}" onChange="{{ onRjShiftChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; font-size:12.5px;">
+                  <option value="Pagi">Pagi</option><option value="Sore">Sore</option><option value="Malam">Malam</option>
+                </select>
+              </div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">No. RM</div><input type="text" value="{{ rjDraft.rm }}" onChange="{{ onRjRmChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;"></div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Asal Unit</div>
+                <select value="{{ rjDraft.unit }}" onChange="{{ onRjUnitChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; font-size:12.5px;">
+                  <option value="IGD">IGD</option><option value="Poliklinik">Poliklinik</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+            <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">DATA PASIEN</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Nama Pasien / RM</div><input type="text" value="{{ rjDraft.nama }}" onChange="{{ onRjNamaChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;"></div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Diagnosis Singkat</div><input type="text" value="{{ rjDraft.dx }}" onChange="{{ onRjDxChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;"></div>
+            </div>
+          </div>
+          <div style="border:1px solid #fde68a; border-radius:10px; background:rgba(255,251,235,0.4); padding:12px;">
+            <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">TINDAKAN &amp; KOORDINASI MPP/NOD (wajib)</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Jam Datang</div><input type="time" value="{{ rjDraft.jamDatang }}" onChange="{{ onRjJamDatangChange }}" style="height:32px; width:100%; border-radius:6px; background:#fffbeb; border:1px solid #fcd34d; padding:0 8px; font-size:12.5px;"></div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Lama Transit (jam)</div><input type="text" value="{{ rjDraft.transitJamInput }}" onChange="{{ onRjTransitJamChange }}" style="height:32px; width:100%; border-radius:6px; background:#fffbeb; border:1px solid #fcd34d; padding:0 8px; font-size:12.5px;"></div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Hambatan / Masalah Alur</div><input type="text" value="{{ rjDraft.hambatan }}" onChange="{{ onRjHambatanChange }}" style="height:32px; width:100%; border-radius:6px; background:#fffbeb; border:1px solid #fcd34d; padding:0 8px; font-size:12.5px;"></div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Hasil Koordinasi</div><input type="text" value="{{ rjDraft.hasilKoordinasi }}" onChange="{{ onRjHasilKoordinasiChange }}" style="height:32px; width:100%; border-radius:6px; background:#fffbeb; border:1px solid #fcd34d; padding:0 8px; font-size:12.5px;"></div>
+            </div>
+          </div>
+          <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+            <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">CATATAN</div>
+            <input type="text" value="{{ rjDraft.catatan }}" onChange="{{ onRjCatatanChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;">
+          </div>
+        </div>
+        <div style="flex:1; min-width:280px; display:flex; flex-direction:column; gap:12px;">
+          <div style="border:1px solid #fde68a; border-radius:10px; background:rgba(255,251,235,0.4); padding:12px;">
+            <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">STATUS ALUR (wajib)</div>
+            <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Status Tempat Tidur</div>
+              <select value="{{ rjDraft.statusAlur }}" onChange="{{ onRjStatusAlurChange }}" style="height:32px; width:100%; border-radius:6px; background:#fffbeb; border:1px solid #fcd34d; font-size:12.5px; color:#2563eb;">
+                <option value="TT Tersedia">TT Tersedia</option>
+                <option value="TT Penuh - IGD">TT Penuh - IGD</option>
+                <option value="TT Penuh - Ranap">TT Penuh - Ranap</option>
+              </select>
+            </div>
+          </div>
+          <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+            <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">TRANSFER</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Ruang Tujuan</div><input type="text" value="{{ rjDraft.tujuan }}" onChange="{{ onRjTujuanChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;"></div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Jam Pindah Ruangan</div><input type="time" value="{{ rjDraft.waktuTransfer }}" onChange="{{ onRjWaktuTransferChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;"></div>
+            </div>
+          </div>
+          <div style="border:1px solid #fde68a; border-radius:10px; background:rgba(255,251,235,0.4); padding:12px;">
+            <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">STATUS AKHIR (wajib)</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Status</div>
+                <select value="{{ rjDraft.state }}" onChange="{{ onRjStateChange }}" style="height:32px; width:100%; border-radius:6px; background:#fffbeb; border:1px solid #fcd34d; font-size:12.5px; color:#2563eb;">
+                  <option value="Proses">Proses</option><option value="Eskalasi">Eskalasi</option><option value="Selesai">Selesai</option>
+                </select>
+              </div>
+              <div><div style="font-size:11px; color:#64748b; margin-bottom:4px;">Eskalasi ke</div><input type="text" value="{{ rjDraft.eskalasiKe }}" onChange="{{ onRjEskalasiKeChange }}" style="height:32px; width:100%; border-radius:6px; background:#fff; border:1px solid #cbd5e1; padding:0 8px; font-size:12.5px;"></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button onClick="{{ saveAndBackJalan }}" style="flex:1; height:36px; border-radius:999px; background:#2563eb; border:2px solid #2563eb; color:#fff; font-size:13px; cursor:pointer;">← Simpan &amp; Kembali ke List</button>
+            <button onClick="{{ cancelJalanEdit }}" style="height:36px; padding:0 18px; border-radius:999px; background:#fff; border:2px solid #cbd5e1; color:#475569; font-size:13px; cursor:pointer;">Batal</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ============ REKAP BULANAN ============ -->
+    <sc-if value="{{ isRekapBulanan }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1; padding:16px; overflow:auto; display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <input type="month" value="{{ rekapMonth }}" onChange="{{ onRekapMonthChange }}" style="font-size:12px; padding:0 12px; height:28px; border-radius:999px; border:2px solid #3b82f6; color:#2563eb; background:#eff6ff;">
+          <button onClick="{{ exportRekapExcel }}" style="font-size:12px; padding:0 14px; height:28px; border-radius:999px; background:#2563eb; color:#fff; border:none; cursor:pointer;">⬇ Export ke Excel/Sheets</button>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px;">
+          <div style="border:1px solid #e2e8f0; border-radius:10px; padding:12px; background:#f8fafc;" title="{{ borFormula }}"><div style="font-size:22px; font-weight:700; color:#2563eb;">{{ rekapStats.bor }}</div><div style="font-size:12px; color:#64748b;">Bed Occupancy Rate (target 60–85%)</div></div>
+          <div style="border:1px solid #e2e8f0; border-radius:10px; padding:12px; background:#f8fafc;"><div style="font-size:22px; font-weight:700; color:#2563eb;">{{ rekapStats.transitCount }}</div><div style="font-size:12px; color:#64748b;">Transit &gt;6 Jam (target 0)</div></div>
+          <div style="border:1px solid #e2e8f0; border-radius:10px; padding:12px; background:#f8fafc;"><div style="font-size:22px; font-weight:700; color:#2563eb;">{{ rekapStats.unitCost }}</div><div style="font-size:12px; color:#64748b;">Unit Cost Ranap</div></div>
+          <div style="border:1px solid #e2e8f0; border-radius:10px; padding:12px; background:#f8fafc;"><div style="font-size:22px; font-weight:700; color:#2563eb;">{{ rekapStats.totalKlaim }}</div><div style="font-size:12px; color:#64748b;">Total Klaim INACBGs Ranap</div></div>
+        </div>
+
+        <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+          <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">A. Indikator Kinerja — {{ rekapMonthLabel }}</div>
+          <table style="width:100%; font-size:12px; border:1px solid #cbd5e1;">
+            <thead>
+              <tr style="background:#eff6ff;">
+                <sc-for list="{{ indikatorHeaders }}" as="h" hint-placeholder-count="5">
+                  <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">{{ h }}</th>
+                </sc-for>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{ indikatorRows }}" as="r" hint-placeholder-count="3">
+                <tr>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.label }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.target }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px; color:#2563eb;">{{ r.ini }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.lalu }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px; color:#059669;">{{ r.trend }}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+          <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">B. Analisis Revenue — {{ rekapMonthLabel }}</div>
+          <div style="font-size:11px; color:#64748b; margin-bottom:6px;">Breakdown Unit Cost</div>
+          <table style="width:100%; font-size:12px; border:1px solid #cbd5e1; margin-bottom:10px;">
+            <thead>
+              <tr style="background:#eff6ff;">
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Komponen</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{ revenueAnalysis.breakdown }}" as="b" hint-placeholder-count="6">
+                <tr>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">{{ b.label }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px; color:#2563eb;">{{ b.value }}</td>
+                </tr>
+              </sc-for>
+              <tr>
+                <td style="border:1px solid #cbd5e1; padding:6px; font-weight:700;">Total Unit Cost</td>
+                <td style="border:1px solid #cbd5e1; padding:6px; font-weight:700; color:#2563eb;">{{ revenueAnalysis.totalUnitCost }}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #cbd5e1; padding:6px;">Bill RS yang Diajukan</td>
+                <td style="border:1px solid #cbd5e1; padding:6px; color:#2563eb;">{{ revenueAnalysis.billDiajukan }}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #cbd5e1; padding:6px;">Total Klaim INACBGs</td>
+                <td style="border:1px solid #cbd5e1; padding:2px;"><input type="text" value="{{ revenueAnalysis.klaimManualInput }}" onChange="{{ onRekapKlaimManualChange }}" placeholder="isi nominal…" style="width:100%; border:none; padding:6px; font-size:12px; color:#2563eb; font-weight:600;"></td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #cbd5e1; padding:6px;">% Revenue dari Klaim BPJS</td>
+                <td style="border:1px solid #cbd5e1; padding:6px; color:#059669; font-weight:600;">{{ revenueAnalysis.pctRevenue }}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #cbd5e1; padding:6px;">Margin Revenue (Klaim − Unit Cost)</td>
+                <td style="border:1px solid #cbd5e1; padding:6px; color:#059669; font-weight:600;">{{ revenueAnalysis.marginNominal }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+          <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">C. Kendala Layanan Bulan Ini</div>
+          <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">↳ otomatis dari Dashboard</div>
+          <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px;">
+            <sc-for list="{{ rekapKendala }}" as="k" hint-placeholder-count="2">
+              <div style="border-bottom:1px dashed #e2e8f0; padding-bottom:4px;"><span style="color:#94a3b8;">{{ k.tgl }} ·</span> {{ k.kendala }} <span style="{{ k.progressColor }}">{{ k.progress }}</span></div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+          <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:4px;">D. Analisis LOS Panjang &amp; Diskon BPJS Besar</div>
+          <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">↳ pasien dengan diskon BPJS (bill − estimasi klaim) &gt;60%, diurutkan dari diskon terbesar</div>
+          <table style="width:100%; font-size:12px; border:1px solid #cbd5e1;">
+            <thead>
+              <tr style="background:#eff6ff;">
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Nama</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Diagnosis</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">LOS</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Bill Total</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Estimasi Klaim</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Disc BPJS</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Keterangan (otomatis)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{ losDiscRows }}" as="r" hint-placeholder-count="2">
+                <tr>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.nama }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.dx }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px; color:#dc2626;">{{ r.losFmt }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.billFmt }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.estimasiFmt }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px; color:#dc2626;">{{ r.discFmt }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px; color:#475569;">{{ r.keterangan }}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+          <sc-if value="{{ losDiscEmpty }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:12px; color:#94a3b8; padding:10px 0;">Tidak ada pasien dengan diskon BPJS &gt;60% pada bulan ini.</div>
+          </sc-if>
+        </div>
+
+        <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+          <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:4px;">E. Analisis LOS Pendek &amp; Diskon BPJS Minimal</div>
+          <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">↳ pasien dengan diskon BPJS (bill − estimasi klaim) &lt;40%, diurutkan dari diskon terkecil</div>
+          <table style="width:100%; font-size:12px; border:1px solid #cbd5e1;">
+            <thead>
+              <tr style="background:#eff6ff;">
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Nama</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Diagnosis</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">LOS</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Bill Total</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Estimasi Klaim</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Disc BPJS</th>
+                <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Keterangan (otomatis)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{ losDiscMinRows }}" as="r" hint-placeholder-count="2">
+                <tr>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.nama }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.dx }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px; color:#059669;">{{ r.losFmt }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.billFmt }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">{{ r.estimasiFmt }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px; color:#059669;">{{ r.discFmt }}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px; color:#475569;">{{ r.keterangan }}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+          <sc-if value="{{ losDiscMinEmpty }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:12px; color:#94a3b8; padding:10px 0;">Tidak ada pasien dengan diskon BPJS &lt;40% pada bulan ini.</div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ============ PENGATURAN ============ -->
+    <sc-if value="{{ isPengaturan }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1; display:flex; min-height:0;">
+        <div style="flex:1; padding:16px; overflow:auto; display:flex; flex-direction:column; gap:12px;">
+          <div style="border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:12px;">
+            <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">MASTER DATA (khusus Admin)</div>
+            <sc-for list="{{ masterDataRows }}" as="m" hint-placeholder-count="3">
+              <div style="border-bottom:1px dashed #e2e8f0; padding-bottom:8px; margin-bottom:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:13.5px;">
+                  {{ m.label }}
+                  <button onClick="{{ m.onToggle }}" style="font-size:12px; padding:0 12px; height:28px; border-radius:999px; border:2px solid #cbd5e1; background:#fff; color:#475569; cursor:pointer;">{{ m.toggleLabel }}</button>
+                </div>
+                <sc-if value="{{ m.open }}" hint-placeholder-val="{{ false }}">
+                  <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:6px;">
+                    <sc-for list="{{ m.items }}" as="it" hint-placeholder-count="4">
+                      <span style="font-size:12px; padding:4px 10px; border-radius:999px; background:#eff6ff; border:1px solid #bfdbfe; color:#2563eb; display:flex; align-items:center; gap:6px;">
+                        {{ it.label }}
+                        <sc-if value="{{ it.deletable }}" hint-placeholder-val="{{ true }}">
+                          <span onClick="{{ it.onDelete }}" style="cursor:pointer; color:#93c5fd;" style-hover="color:#dc2626;">✕</span>
+                        </sc-if>
+                      </span>
+                    </sc-for>
+                  </div>
+                  <sc-if value="{{ m.addable }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:flex; gap:8px; margin-top:8px;">
+                      <input type="text" value="{{ m.newValue }}" onChange="{{ m.onNewValueChange }}" placeholder="tambah item baru…" style="flex:1; height:28px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:12.5px;">
+                      <button onClick="{{ m.onAdd }}" style="font-size:12px; padding:0 12px; height:28px; border-radius:999px; background:#2563eb; color:#fff; border:none; cursor:pointer;">+ Tambah</button>
+                    </div>
+                  </sc-if>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="border:1px solid #fde68a; border-radius:10px; background:rgba(255,251,235,0.4); padding:12px;">
+            <div style="font-weight:600; color:#334155; font-size:14px; margin-bottom:8px;">REFERENSI KLAIM (untuk auto-checklist &amp; estimasi)</div>
+            <div style="display:flex; flex-direction:column; gap:8px; font-size:13.5px; margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between; border-bottom:1px dashed #e2e8f0; padding-bottom:8px;">Buku ICD-10 (koding BPJS) <span style="color:#059669; font-size:12px;">✔ terupload — v2026.1</span></div>
+              <div style="display:flex; justify-content:space-between; border-bottom:1px dashed #e2e8f0; padding-bottom:8px;">BA Kesepakatan BPJS / Clinical Pathway <span style="color:#059669; font-size:12px;">✔ terupload — 4 dokumen</span></div>
+            </div>
+          </div>
+
+          <div style="border:1px solid #fde68a; border-radius:10px; background:rgba(255,251,235,0.4); padding:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+              <div style="font-weight:600; color:#334155; font-size:14px;">Tabel Tarif INA-CBG (data untuk estimasi klaim AI)</div>
+              <button onClick="{{ toggleTarifTable }}" style="font-size:12px; padding:0 12px; height:28px; border-radius:999px; border:2px solid #3b82f6; background:#fff; color:#2563eb; cursor:pointer;">{{ tarifToggleLabel }}</button>
+            </div>
+            <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">↳ {{ tarifRows.length }} kode tersimpan · dipakai AI untuk menghitung saran Estimasi Klaim per diagnosis</div>
+            <sc-if value="{{ tarifTableOpen }}" hint-placeholder-val="{{ false }}">
+              <table style="width:100%; font-size:12px; border:1px solid #cbd5e1; margin-bottom:8px;">
+                <thead>
+                  <tr style="background:#eff6ff;">
+                    <th style="border:1px solid #cbd5e1; padding:6px; text-align:left; width:90px;">Kode ICD-10</th>
+                    <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Nama Diagnosis</th>
+                    <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Kombinasi Dx Sekunder</th>
+                    <th style="border:1px solid #cbd5e1; padding:6px; text-align:left; width:110px;">Tindakan (ICD-9)</th>
+                    <th style="border:1px solid #cbd5e1; padding:6px; text-align:left; width:150px;">Tarif INA-CBG (Rp)</th>
+                    <th style="border:1px solid #cbd5e1; padding:6px; width:32px;"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <sc-for list="{{ tarifRows }}" as="t" hint-placeholder-count="6">
+                    <tr>
+                      <td style="border:1px solid #cbd5e1; padding:2px;"><input type="text" value="{{ t.code }}" onChange="{{ t.onCodeChange }}" style="width:100%; border:none; padding:6px; font-size:12px; font-weight:600;"></td>
+                      <td style="border:1px solid #cbd5e1; padding:2px;"><input type="text" value="{{ t.diagnosis }}" onChange="{{ t.onDiagnosisChange }}" style="width:100%; border:none; padding:6px; font-size:12px;"></td>
+                      <td style="border:1px solid #cbd5e1; padding:2px;"><input type="text" value="{{ t.dxSekunder }}" onChange="{{ t.onDxSekunderChange }}" placeholder="cth. Hipertensi + DM" style="width:100%; border:none; padding:6px; font-size:12px;"></td>
+                      <td style="border:1px solid #cbd5e1; padding:2px;"><input type="text" value="{{ t.tindakanIcd9 }}" onChange="{{ t.onTindakanChange }}" placeholder="cth. 88.72" style="width:100%; border:none; padding:6px; font-size:12px;"></td>
+                      <td style="border:1px solid #cbd5e1; padding:2px;"><input type="text" value="{{ t.rateInput }}" onChange="{{ t.onRateChange }}" placeholder="cth. 15000000" style="width:100%; border:none; padding:6px; font-size:12px; color:#2563eb; font-weight:600;"></td>
+                      <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;"><span onClick="{{ t.onDelete }}" style="cursor:pointer; color:#cbd5e1;" style-hover="color:#dc2626;">🗑</span></td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+              <button onClick="{{ addTarifRow }}" style="font-size:12px; padding:0 12px; height:28px; border-radius:999px; border:2px solid #cbd5e1; background:#fff; color:#475569; cursor:pointer;">+ Tambah Baris</button>
+            </sc-if>
+          </div>
+
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const NAV_ITEMS = ["Dashboard", "Rawat Inap", "Rawat Jalan", "Rekap Bulanan", "Pengaturan"];
+const TITLES = {
+  "Dashboard": "Dashboard MPP",
+  "Rawat Inap": "Rawat Inap — Kondisi Khusus Pasien",
+  "Rawat Jalan": "Rawat Jalan — Penumpukan Pasien IGD & Poliklinik",
+  "Rekap Bulanan": "Rekapitulasi Bulanan MPP",
+  "Pengaturan": "Pengaturan",
+};
+const PENGATURAN_TABS = ["Pengguna & Peran", "Master Data", "Referensi Klaim"];
+const RUANG_OPTIONS = ["ANGGREK","ICU","NICU","PICU","Perina","ROSE","AMARILIS","JASMINE","LAVENDER","LILY","SAFRON"];
+const JAMINAN_OPTIONS = ["BPJS 1","BPJS 2","BPJS 3","BPJS-TK","VIP","Asuransi","Umum","Lainnya"];
+const STATUS_OPTIONS = ["Inpatients","Discharged"];
+const BEDS = 50;
+const TODAY = "2026-07-13";
+
+const ICD10_DB = [
+  { code: "I61", label: "I61 — Perdarahan Intraserebral (ICH) / AVM", checklist: ["CT scan kepala terlampir","Laporan operasi (craniectomy)","Resume medis lengkap DPJP","Assesment GCS awal & akhir"], rate: 38000000 },
+  { code: "I50", label: "I50 — Gagal Jantung / Syok Kardiogenik", checklist: ["EKG & Echo terlampir","Hasil lab BNP / NT-proBNP","Resume medis lengkap DPJP"], rate: 15000000 },
+  { code: "S72", label: "S72 — Fraktur Femur (post ORIF)", checklist: ["Rontgen / CT terlampir","Laporan operasi (ORIF)","Resume medis lengkap DPJP"], rate: 20000000 },
+  { code: "K80", label: "K80 — Kolelitiasis / Kolesistitis", checklist: ["USG abdomen terlampir","Hasil lab bilirubin","Resume medis lengkap DPJP"], rate: 12000000 },
+  { code: "J44", label: "J44 — PPOK Eksaserbasi Akut", checklist: ["Rontgen thorax terlampir","Hasil AGD (analisa gas darah)","Resume medis lengkap DPJP"], rate: 9000000 },
+  { code: "N18", label: "N18 — Penyakit Ginjal Kronik", checklist: ["Hasil lab ureum / kreatinin","Riwayat HD terlampir","Resume medis lengkap DPJP"], rate: 14000000 },
+];
+const DEFAULT_ICD_RATE = 8000000;
+function searchIcd9(query, limit) {
+  const list = (typeof window !== "undefined" && window.ICD9_DATA) || [];
+  const q = (query || "").trim().toLowerCase();
+  if (q.length < 2) return [];
+  const starts = [], contains = [];
+  for (const [code, desc] of list) {
+    const c = code.toLowerCase();
+    if (c.startsWith(q)) starts.push({ code, desc });
+    else if (desc.toLowerCase().includes(q)) contains.push({ code, desc });
+    if (starts.length >= limit) break;
+  }
+  return starts.concat(contains).slice(0, limit);
+}
+function findIcdMatch(text) {
+  const t = (text || "").toLowerCase().trim();
+  return ICD10_DB.find((d) => d.label.toLowerCase() === t || d.code.toLowerCase() === t);
+}
+function buildChecklistFromIcd(entry) {
+  return entry.checklist.map((label) => ({ id: cid(), label, checked: false, note: "" }));
+}
+const DEFAULT_ADMIN_CHECKLIST = () => [
+  { id: cid(), label: "Form A — sudah dibuat", checked: false },
+  { id: cid(), label: "Form B — sudah dibuat", checked: false },
+  { id: cid(), label: "Audit Medis (YanMed)", checked: false },
+];
+function searchIcd10(query, limit) {
+  const list = (typeof window !== "undefined" && window.ICD10_DATA) || [];
+  const q = (query || "").trim().toLowerCase();
+  if (q.length < 2) return [];
+  const out = [];
+  for (let i = 0; i < list.length && out.length < limit; i++) {
+    const [code, desc] = list[i];
+    if (code.toLowerCase().startsWith(q) || desc.toLowerCase().includes(q)) out.push([code, desc]);
+  }
+  return out;
+}
+
+const DEFAULT_CHECKLIST = () => [
+  { id: cid(), label: "CT scan kepala terlampir", checked: false, note: "" },
+  { id: cid(), label: "Laporan operasi (bila ada)", checked: false, note: "" },
+  { id: cid(), label: "Resume medis lengkap DPJP", checked: false, note: "" },
+  { id: cid(), label: "Assesment awal & akhir", checked: false, note: "" },
+];
+
+let _cid = 0;
+function cid() { return "c" + (_cid++); }
+
+const RAWAT_INAP_SEED = [
+  { id: cid(), status: "Inpatients", jaminan: "BPJS 3", ruang: "JASMINE", nama: "DINDA / 2605135378", dpjp: "dr. Centery Sp.BS",
+    tglMasuk: "2026-06-30", tglPulang: "",
+    diagnoses: [
+      { id: cid(), label: "I61 — ICH / AVM", checklist: [
+        { id: cid(), label: "CT scan kepala terlampir", checked: true, note: "Hasil: ICH luas lobus parietal" },
+        { id: cid(), label: "Laporan operasi (craniectomy)", checked: true, note: "Craniectomy 01/07" },
+        { id: cid(), label: "Resume medis lengkap DPJP", checked: false, note: "" },
+        { id: cid(), label: "Assesment GCS awal & akhir", checked: false, note: "" },
+      ]},
+      { id: cid(), label: "Hemiparese dextra", checklist: DEFAULT_CHECKLIST() },
+    ],
+    remarks: [{ id: cid(), text: "Tgl 23 · DPJP: venti" }, { id: cid(), text: "Tgl 4 · MPP: target weaning >94%" }],
+    billTotal: 180000000, cost: { medicalGas: 2500000, medicalSupplies: 8200000, medicine: 12300000, ambulance: 0, lab: 4100000, bloodBank: 0 },
+    estimasiKlaim: 38064800, claimInacbgs: 38064800,
+    adminChecklist: [{ id: cid(), label: "Form A — sudah dibuat", checked: true }, { id: cid(), label: "Form B — sudah dibuat", checked: true }, { id: cid(), label: "Audit Medis (YanMed)", checked: false }] },
+  { id: cid(), status: "Inpatients", jaminan: "BPJS 3", ruang: "JASMINE", nama: "LILIS / 2402083388", dpjp: "dr. Budi Sp.PD",
+    tglMasuk: "2026-07-11", tglPulang: "",
+    diagnoses: [{ id: cid(), label: "Syok kardiogenik", checklist: DEFAULT_CHECKLIST() }],
+    remarks: [], billTotal: 28700000, cost: { medicalGas: 400000, medicalSupplies: 1800000, medicine: 3200000, ambulance: 0, lab: 900000, bloodBank: 0 },
+    estimasiKlaim: 0, claimInacbgs: 0 },
+  { id: cid(), status: "Discharged", jaminan: "BPJS 1", ruang: "AMARILIS", nama: "JAMMY / 2507116168", dpjp: "dr. Albana Sp.OT",
+    tglMasuk: "2026-07-08", tglPulang: "2026-07-11",
+    diagnoses: [{ id: cid(), label: "Fr. femur — post ORIF", checklist: DEFAULT_CHECKLIST() }],
+    remarks: [], billTotal: 62100000, cost: { medicalGas: 300000, medicalSupplies: 5400000, medicine: 4200000, ambulance: 350000, lab: 1200000, bloodBank: 0 },
+    estimasiKlaim: 45000000, claimInacbgs: 45000000 },
+];
+
+const RAWAT_JALAN_SEED = [
+  { id: cid(), tgl: "2026-07-10", shift: "Pagi", rm: "076717", nama: "Mirah", dx: "dyspnea ec CHF", unit: "IGD", statusAlur: "Ranap", transitJamInput: "5", jamDatang: "10:22", hambatan: "", koordinasi: "ada ruangan di SAFRON", hasilKoordinasi: "sudah pindah", tujuan: "SAFRON", waktuTransfer: "12:00", state: "Proses", eskalasiKe: "", catatan: "" },
+  { id: cid(), tgl: "2026-07-10", shift: "Pagi", rm: "071738", nama: "Dika", dx: "kolelithiasis dd kolesistitis", unit: "IGD", statusAlur: "Penuh - Transit", transitJamInput: "3", jamDatang: "10:00", hambatan: "", koordinasi: "rujuk pro MRCP", hasilKoordinasi: "sudah dirujuk", tujuan: "rujuk RSCM", waktuTransfer: "", state: "Selesai", eskalasiKe: "", catatan: "" },
+  { id: cid(), tgl: "2026-07-09", shift: "Sore", rm: "076401", nama: "Hendrawansyah", dx: "cholelitiasis", unit: "IGD", statusAlur: "Penuh - Transit", transitJamInput: "25", jamDatang: "14:20", hambatan: "ruang penuh", koordinasi: "pro isolasi", hasilKoordinasi: "", tujuan: "ROSE", waktuTransfer: "", state: "Eskalasi", eskalasiKe: "Ka. Unit IGD", catatan: "" },
+];
+
+function parseRp(str) { const n = parseInt(String(str || "").replace(/[^0-9]/g, ""), 10); return isNaN(n) ? 0 : n; }
+function fmtRp(n) { return "Rp " + Math.round(n || 0).toLocaleString("id-ID"); }
+function costTotal(cost) { return (cost.medicalGas||0)+(cost.medicalSupplies||0)+(cost.medicine||0)+(cost.ambulance||0)+(cost.lab||0)+(cost.bloodBank||0); }
+function daysBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
+function computeLOS(p) {
+  if (!p.tglMasuk) return 0;
+  const end = (p.status === "Discharged" && p.tglPulang) ? p.tglPulang : TODAY;
+  return Math.max(0, daysBetween(p.tglMasuk, end)) + 1;
+}
+function daysInMonth(ym) { const [y, m] = ym.split("-").map(Number); return new Date(y, m, 0).getDate(); }
+function overlapDaysInMonth(p, ym) {
+  const [y, m] = ym.split("-").map(Number);
+  const monthStart = new Date(y, m - 1, 1);
+  const monthEnd = new Date(y, m, 0);
+  const start = new Date(p.tglMasuk);
+  const end = new Date((p.status === "Discharged" && p.tglPulang) ? p.tglPulang : TODAY);
+  const s = start > monthStart ? start : monthStart;
+  const e = end < monthEnd ? end : monthEnd;
+  const diff = Math.round((e - s) / 86400000) + 1;
+  return Math.max(0, diff);
+}
+function ym(dateStr) { return (dateStr || "").slice(0, 7); }
+function prevMonth(ymStr) { const [y, m] = ymStr.split("-").map(Number); const d = new Date(y, m - 2, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+function monthLabel(ymStr) {
+  const names = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+  const [y, m] = ymStr.split("-").map(Number);
+  return names[m - 1] + " " + y;
+}
+
+class Component extends DCLogic {
+  state = {
+    page: "Dashboard",
+    sidebarOpen: true,
+    isMobile: false,
+    tanggalRanap: TODAY,
+    pasienMasukHariIni: "",
+    pasienPulangHariIni: "",
+    todos: [
+      { id: cid(), text: "Follow up discharge planning Pasien A", done: false },
+      { id: cid(), text: "Koordinasi rujukan rawat inap Pasien B", done: false },
+      { id: cid(), text: "Cek kendala BPJS Pasien C", done: true },
+      { id: cid(), text: "Edukasi keluarga pra-pulang Pasien D", done: false },
+    ],
+    isAddingTodo: false,
+    newTodoText: "",
+    dashboardRekapMonth: "2026-07",
+    showDashboardDetail: false,
+    kendalaRows: [
+      { id: cid(), tgl: "2026-07-05", kendala: "Pasien merasa dokter kurang komprehensif", rekomendasiMpp: "Edukasi ulang oleh MPP", solusi: "Edukasi target rawatan ke pasien", progress: "SELESAI" },
+      { id: cid(), tgl: "2026-07-01", kendala: "Kuwato — dikonsulkan ke IPD", rekomendasiMpp: "Bahas di rapat KMKB", solusi: "Bahan meeting KMKB", progress: "PROSES" },
+    ],
+    isAddingKendala: false,
+    rawatInapRows: RAWAT_INAP_SEED,
+    inapFilter: { status: "Semua", ruang: "Semua", jaminan: "Semua", dpjp: "Semua", bulan: "2026-07" },
+    rawatInapView: "list",
+    editingInapId: null,
+    draft: null,
+    rawatJalanRows: RAWAT_JALAN_SEED,
+    jalanFilter: { state: "Semua", unit: "Semua", shift: "Semua", bulan: "2026-07" },
+    rawatJalanView: "list",
+    editingJalanId: null,
+    rjDraft: null,
+    rekapMonth: "2026-07",
+    rekapKlaimManual: {},
+    pengaturanTab: "Pengguna & Peran",
+    ruangList: [...RUANG_OPTIONS],
+    jaminanList: [...JAMINAN_OPTIONS],
+    masterDataOpen: null,
+    newRuangValue: "",
+    newJaminanValue: "",
+    tarifRows: ICD10_DB.map((e) => ({ id: cid(), code: e.code, diagnosis: e.label.replace(e.code + " — ", ""), dxSekunder: "", tindakanIcd9: "", rate: e.rate, rateInput: String(e.rate) })),
+    tarifTableOpen: false,
+  };
+
+  static STORAGE_KEY = "mpp_dashboard_data_v1";
+  static PERSIST_KEYS = ["rawatInapRows","rawatJalanRows","kendalaRows","tarifRows","pasienMasukHariIni","pasienPulangHariIni"];
+
+  componentDidMount() {
+    this.checkMobile();
+    window.addEventListener("resize", this.checkMobile);
+    window.addEventListener("storage", this.onStorageEvent);
+    this.loadPersisted();
+  }
+  componentWillUnmount() {
+    window.removeEventListener("resize", this.checkMobile);
+    window.removeEventListener("storage", this.onStorageEvent);
+  }
+  componentDidUpdate() {
+    const changed = Component.PERSIST_KEYS.some((k) => (this._lastPersistedState || {})[k] !== this.state[k]);
+    if (changed) this.persist();
+  }
+  onStorageEvent = (e) => { if (e.key === Component.STORAGE_KEY) this.loadPersisted(); };
+  persist = () => {
+    try {
+      const data = {};
+      Component.PERSIST_KEYS.forEach((k) => { if (this.state[k] !== undefined) data[k] = this.state[k]; });
+      this._lastPersistedState = data;
+      localStorage.setItem(Component.STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
+    } catch (e) {}
+  };
+  loadPersisted = () => {
+    try {
+      const raw = localStorage.getItem(Component.STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.data) { this._lastPersistedState = parsed.data; this.setState({ ...parsed.data, lastRefreshedAt: Date.now() }); }
+    } catch (e) {}
+  };
+  refreshData = () => { this.loadPersisted(); this.setState({ lastRefreshedAt: Date.now() }); };
+  checkMobile = () => {
+    const isMobile = window.innerWidth <= 768;
+    if (isMobile !== this.state.isMobile) this.setState({ isMobile, sidebarOpen: !isMobile });
+  };
+  toggleSidebar = () => this.setState((s) => ({ sidebarOpen: !s.sidebarOpen }));
+  navTo = (p) => this.setState((s) => ({ page: p, sidebarOpen: s.isMobile ? false : s.sidebarOpen }));
+
+  onTanggalRanapChange = (e) => this.setState({ tanggalRanap: e.target.value });
+  onPasienMasukChange = (e) => this.setState({ pasienMasukHariIni: e.target.value });
+  onPasienPulangChange = (e) => this.setState({ pasienPulangHariIni: e.target.value });
+
+  startAddTodo = () => this.setState({ isAddingTodo: true, newTodoText: "" });
+  onNewTodoChange = (e) => this.setState({ newTodoText: e.target.value });
+  commitNewTodo = () => {
+    if (!this.state.newTodoText.trim()) { this.setState({ isAddingTodo: false }); return; }
+    this.setState((s) => ({ todos: [...s.todos, { id: cid(), text: s.newTodoText.trim(), done: false }], isAddingTodo: false, newTodoText: "" }));
+  };
+  toggleTodo = (id) => this.setState((s) => ({ todos: s.todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) }));
+  deleteTodo = (id) => this.setState((s) => ({ todos: s.todos.filter((t) => t.id !== id) }));
+
+  onDashboardRekapMonthChange = (e) => this.setState({ dashboardRekapMonth: e.target.value });
+  toggleDashboardDetail = () => this.setState((s) => ({ showDashboardDetail: !s.showDashboardDetail }));
+
+  addKendalaRow = () => this.setState((s) => ({ kendalaRows: [{ id: cid(), tgl: TODAY, kendala: "", rekomendasiMpp: "", solusi: "", progress: "PROSES" }, ...s.kendalaRows], isAddingKendala: true }));
+  saveKendala = () => this.setState({ isAddingKendala: false });
+  updateKendala = (id, field, value) => this.setState((s) => ({ kendalaRows: s.kendalaRows.map((r) => (r.id === id ? { ...r, [field]: value } : r)) }));
+  deleteKendala = (id) => this.setState((s) => ({ kendalaRows: s.kendalaRows.filter((r) => r.id !== id) }));
+
+  onInapFilterStatusChange = (e) => this.setState((s) => ({ inapFilter: { ...s.inapFilter, status: e.target.value } }));
+  onInapFilterRuangChange = (e) => this.setState((s) => ({ inapFilter: { ...s.inapFilter, ruang: e.target.value } }));
+  onInapFilterJaminanChange = (e) => this.setState((s) => ({ inapFilter: { ...s.inapFilter, jaminan: e.target.value } }));
+  onInapFilterDpjpChange = (e) => this.setState((s) => ({ inapFilter: { ...s.inapFilter, dpjp: e.target.value } }));
+  onInapFilterBulanChange = (e) => this.setState((s) => ({ inapFilter: { ...s.inapFilter, bulan: e.target.value } }));
+
+  downloadInapExcel = () => {
+    const rows = this.getFilteredInap();
+    const header = ["Status","Jaminan","Ruang","Nama/RM","DPJP","Diagnosis","LOS","Bill Total","Cost/BHP","Claim INACBGs","Tgl Masuk","Tgl Pulang"];
+    const data = [header];
+    rows.forEach((p) => {
+      data.push([p.status, p.jaminan, p.ruang, p.nama, p.dpjp, p.diagnoses.map((d) => d.label).join("; "), computeLOS(p), p.billTotal, costTotal(p.cost), p.claimInacbgs, p.tglMasuk, p.tglPulang]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Rawat Inap");
+    XLSX.writeFile(wb, "rawat-inap.xlsx");
+  };
+  addNewPatient = () => {
+    const blank = {
+      id: cid(), isNew: true, status: "Inpatients", jaminan: JAMINAN_OPTIONS[0], ruang: RUANG_OPTIONS[0], nama: "Pasien Baru", dpjp: "",
+      tglMasuk: TODAY, tglPulang: "", diagnoses: [], remarks: [], billTotal: 0,
+      cost: { medicalGas: 0, medicalSupplies: 0, medicine: 0, ambulance: 0, lab: 0, bloodBank: 0 }, estimasiKlaim: 0, claimInacbgs: 0,
+      adminChecklist: DEFAULT_ADMIN_CHECKLIST(),
+    };
+    this.setState((s) => ({ rawatInapRows: [blank, ...s.rawatInapRows] }), () => this.openInapDetail(blank.id));
+  };
+
+  getFilteredInap() {
+    const f = this.state.inapFilter;
+    return this.state.rawatInapRows.filter((p) =>
+      (f.status === "Semua" || p.status === f.status) &&
+      (f.ruang === "Semua" || p.ruang === f.ruang) &&
+      (f.jaminan === "Semua" || p.jaminan === f.jaminan) &&
+      (f.dpjp === "Semua" || p.dpjp === f.dpjp) &&
+      (!f.bulan || ym(p.tglMasuk) === f.bulan)
+    );
+  }
+
+  openInapDetail = (id) => {
+    const p = this.state.rawatInapRows.find((r) => r.id === id);
+    const draft = JSON.parse(JSON.stringify(p));
+    draft.billTotalInput = String(draft.billTotal || "");
+    draft.estimasiKlaimInput = String(draft.estimasiKlaim || "");
+    draft.claimInacbgsInput = String(draft.claimInacbgs || "");
+    draft.cost.medicalGasInput = String(draft.cost.medicalGas || "");
+    draft.cost.medicalSuppliesInput = String(draft.cost.medicalSupplies || "");
+    draft.cost.medicineInput = String(draft.cost.medicine || "");
+    draft.cost.ambulanceInput = String(draft.cost.ambulance || "");
+    draft.cost.labInput = String(draft.cost.lab || "");
+    draft.cost.bloodBankInput = String(draft.cost.bloodBank || "");
+    if (!draft.adminChecklist) draft.adminChecklist = DEFAULT_ADMIN_CHECKLIST();
+    this.setState({ rawatInapView: "detail", editingInapId: id, draft });
+  };
+  toggleAdminChecklist = (cItemId) => this.setState((s) => ({ draft: { ...s.draft, adminChecklist: s.draft.adminChecklist.map((c) => (c.id === cItemId ? { ...c, checked: !c.checked } : c)) } }));
+
+  updateDraft = (patch) => this.setState((s) => ({ draft: { ...s.draft, ...patch } }));
+  onDraftStatusChange = (e) => this.updateDraft({ status: e.target.value });
+  onDraftJaminanChange = (e) => this.updateDraft({ jaminan: e.target.value });
+  onDraftRuangChange = (e) => this.updateDraft({ ruang: e.target.value });
+  onDraftNamaChange = (e) => this.updateDraft({ nama: e.target.value });
+  onDraftDpjpChange = (e) => this.updateDraft({ dpjp: e.target.value });
+  onDraftTglMasukChange = (e) => this.updateDraft({ tglMasuk: e.target.value });
+  onDraftTglPulangChange = (e) => this.updateDraft({ tglPulang: e.target.value });
+  onDraftBillChange = (e) => this.updateDraft({ billTotalInput: e.target.value });
+  onDraftEstimasiChange = (e) => this.updateDraft({ estimasiKlaimInput: e.target.value });
+  onDraftClaimInacbgsChange = (e) => this.updateDraft({ claimInacbgsInput: e.target.value });
+  onCostFieldChange = (field, value) => this.setState((s) => ({ draft: { ...s.draft, cost: { ...s.draft.cost, [field + "Input"]: value } } }));
+  onCostMedicalGasChange = (e) => this.onCostFieldChange("medicalGas", e.target.value);
+  onCostMedicalSuppliesChange = (e) => this.onCostFieldChange("medicalSupplies", e.target.value);
+  onCostMedicineChange = (e) => this.onCostFieldChange("medicine", e.target.value);
+  onCostAmbulanceChange = (e) => this.onCostFieldChange("ambulance", e.target.value);
+  onCostLabChange = (e) => this.onCostFieldChange("lab", e.target.value);
+  onCostBloodBankChange = (e) => this.onCostFieldChange("bloodBank", e.target.value);
+
+  addDiagnosis = () => this.setState((s) => ({ draft: { ...s.draft, diagnoses: [...s.draft.diagnoses, { id: cid(), label: "", checklist: [] }] } }));
+  deleteDiagnosis = (dxId) => this.setState((s) => {
+    const diagnoses = s.draft.diagnoses.filter((d) => d.id !== dxId);
+    return { draft: { ...s.draft, diagnoses, estimasiKlaimInput: String(this.estimateFromDiagnoses(diagnoses)) } };
+  });
+  updateDxLabel = (dxId, value) => this.setState((s) => ({
+    draft: { ...s.draft, diagnoses: s.draft.diagnoses.map((d) => (d.id === dxId ? { ...d, label: value } : d)) },
+  }));
+  focusDxSearch = (dxId) => this.setState({ activeDxSearchId: dxId });
+  blurDxSearch = () => setTimeout(() => this.setState({ activeDxSearchId: null }), 150);
+  selectDxIcd = (dxId, code, desc) => {
+    const fullLabel = code + " — " + desc;
+    const baMatch = findIcdMatch(fullLabel) || ICD10_DB.find((d) => d.code === code);
+    this.setState((s) => {
+      const diagnoses = s.draft.diagnoses.map((d) => (d.id !== dxId ? d : {
+        ...d, label: fullLabel, checklist: baMatch ? buildChecklistFromIcd(baMatch) : [],
+      }));
+      return {
+        activeDxSearchId: null,
+        draft: { ...s.draft, diagnoses, estimasiKlaimInput: String(this.estimateFromDiagnoses(diagnoses)) },
+      };
+    });
+  };
+  toggleChecklist = (dxId, cItemId) => this.setState((s) => ({ draft: { ...s.draft, diagnoses: s.draft.diagnoses.map((d) => d.id !== dxId ? d : { ...d, checklist: d.checklist.map((c) => c.id === cItemId ? { ...c, checked: !c.checked } : c) }) } }));
+  updateChecklistNote = (dxId, cItemId, value) => this.setState((s) => ({ draft: { ...s.draft, diagnoses: s.draft.diagnoses.map((d) => d.id !== dxId ? d : { ...d, checklist: d.checklist.map((c) => c.id === cItemId ? { ...c, note: value } : c) }) } }));
+  updateChecklistLabel = (dxId, cItemId, value) => this.setState((s) => ({ draft: { ...s.draft, diagnoses: s.draft.diagnoses.map((d) => d.id !== dxId ? d : { ...d, checklist: d.checklist.map((c) => c.id === cItemId ? { ...c, label: value } : c) }) } }));
+  deleteChecklistItem = (dxId, cItemId) => this.setState((s) => ({ draft: { ...s.draft, diagnoses: s.draft.diagnoses.map((d) => d.id !== dxId ? d : { ...d, checklist: d.checklist.filter((c) => c.id !== cItemId) }) } }));
+  addChecklistItem = (dxId) => this.setState((s) => ({ draft: { ...s.draft, diagnoses: s.draft.diagnoses.map((d) => d.id !== dxId ? d : { ...d, checklist: [...d.checklist, { id: cid(), label: "", checked: false, note: "" }] }) } }));
+
+  addTindakan = () => this.setState((s) => ({ draft: { ...s.draft, tindakan: [...(s.draft.tindakan || []), { id: cid(), label: "", checked: false, note: "" }] } }));
+  deleteTindakan = (tkId) => this.setState((s) => ({ draft: { ...s.draft, tindakan: s.draft.tindakan.filter((t) => t.id !== tkId) } }));
+  updateTindakanLabel = (tkId, value) => this.setState((s) => ({ draft: { ...s.draft, tindakan: s.draft.tindakan.map((t) => (t.id === tkId ? { ...t, label: value } : t)) } }));
+  toggleTindakan = (tkId) => this.setState((s) => ({ draft: { ...s.draft, tindakan: s.draft.tindakan.map((t) => (t.id === tkId ? { ...t, checked: !t.checked } : t)) } }));
+  updateTindakanNote = (tkId, value) => this.setState((s) => ({ draft: { ...s.draft, tindakan: s.draft.tindakan.map((t) => (t.id === tkId ? { ...t, note: value } : t)) } }));
+  focusTindakanSearch = (tkId) => this.setState({ activeTkSearchId: tkId });
+  blurTindakanSearch = () => setTimeout(() => this.setState({ activeTkSearchId: null }), 150);
+  selectTindakanIcd9 = (tkId, code, desc) => this.setState((s) => ({
+    activeTkSearchId: null,
+    draft: { ...s.draft, tindakan: s.draft.tindakan.map((t) => (t.id === tkId ? { ...t, label: code + " — " + desc } : t)) },
+  }));
+
+  addRemark = () => this.setState((s) => ({ draft: { ...s.draft, remarks: [...s.draft.remarks, { id: cid(), text: "" }] } }));
+  deleteRemark = (rid) => this.setState((s) => ({ draft: { ...s.draft, remarks: s.draft.remarks.filter((r) => r.id !== rid) } }));
+  updateRemark = (rid, value) => this.setState((s) => ({ draft: { ...s.draft, remarks: s.draft.remarks.map((r) => (r.id === rid ? { ...r, text: value } : r)) } }));
+
+  saveAndBackInap = () => {
+    const d = this.state.draft;
+    const saved = {
+      ...d,
+      billTotal: parseRp(d.billTotalInput),
+      estimasiKlaim: parseRp(d.estimasiKlaimInput),
+      claimInacbgs: parseRp(d.estimasiKlaimInput),
+      cost: {
+        medicalGas: parseRp(d.cost.medicalGasInput), medicalSupplies: parseRp(d.cost.medicalSuppliesInput),
+        medicine: parseRp(d.cost.medicineInput), ambulance: parseRp(d.cost.ambulanceInput), lab: parseRp(d.cost.labInput),
+        bloodBank: parseRp(d.cost.bloodBankInput),
+      },
+    };
+    delete saved.billTotalInput; delete saved.estimasiKlaimInput; delete saved.claimInacbgsInput; delete saved.isNew;
+    this.setState((s) => ({
+      rawatInapRows: s.rawatInapRows.map((r) => (r.id === saved.id ? saved : r)),
+      rawatInapView: "list", editingInapId: null, draft: null,
+    }));
+  };
+  cancelInapEdit = () => {
+    const id = this.state.editingInapId;
+    const wasNew = !!(this.state.draft && this.state.draft.isNew);
+    this.setState((s) => ({
+      rawatInapRows: wasNew ? s.rawatInapRows.filter((r) => r.id !== id) : s.rawatInapRows,
+      rawatInapView: "list", editingInapId: null, draft: null,
+    }));
+  };
+  deletePatient = () => {
+    const id = this.state.editingInapId;
+    this.setState((s) => ({ rawatInapRows: s.rawatInapRows.filter((r) => r.id !== id), rawatInapView: "list", editingInapId: null, draft: null }));
+  };
+
+  onJalanFilterStateChange = (e) => this.setState((s) => ({ jalanFilter: { ...s.jalanFilter, state: e.target.value } }));
+  onJalanFilterUnitChange = (e) => this.setState((s) => ({ jalanFilter: { ...s.jalanFilter, unit: e.target.value } }));
+  onJalanFilterShiftChange = (e) => this.setState((s) => ({ jalanFilter: { ...s.jalanFilter, shift: e.target.value } }));
+  onJalanFilterBulanChange = (e) => this.setState((s) => ({ jalanFilter: { ...s.jalanFilter, bulan: e.target.value } }));
+
+  openRawatJalanForm = () => {
+    const blank = { id: cid(), tgl: TODAY, shift: "Pagi", rm: "", nama: "", dx: "", unit: "IGD", statusAlur: "TT Tersedia", transitJamInput: "0", jamDatang: "", hambatan: "", hasilKoordinasi: "", tujuan: "", waktuTransfer: "", state: "Proses", eskalasiKe: "", catatan: "" };
+    this.setState({ rawatJalanView: "form", editingJalanId: null, rjDraft: blank });
+  };
+  openJalanEdit = (id) => {
+    const r = this.state.rawatJalanRows.find((x) => x.id === id);
+    this.setState({ rawatJalanView: "form", editingJalanId: id, rjDraft: JSON.parse(JSON.stringify(r)) });
+  };
+  onRjFieldChange = (field, value) => this.setState((s) => ({ rjDraft: { ...s.rjDraft, [field]: value } }));
+  onRjTglChange = (e) => this.onRjFieldChange("tgl", e.target.value);
+  onRjShiftChange = (e) => this.onRjFieldChange("shift", e.target.value);
+  onRjRmChange = (e) => this.onRjFieldChange("rm", e.target.value);
+  onRjUnitChange = (e) => this.onRjFieldChange("unit", e.target.value);
+  onRjNamaChange = (e) => this.onRjFieldChange("nama", e.target.value);
+  onRjDxChange = (e) => this.onRjFieldChange("dx", e.target.value);
+  onRjJamDatangChange = (e) => this.onRjFieldChange("jamDatang", e.target.value);
+  onRjTransitJamChange = (e) => this.onRjFieldChange("transitJamInput", e.target.value);
+  onRjHambatanChange = (e) => this.onRjFieldChange("hambatan", e.target.value);
+  onRjHasilKoordinasiChange = (e) => this.onRjFieldChange("hasilKoordinasi", e.target.value);
+  onRjTujuanChange = (e) => this.onRjFieldChange("tujuan", e.target.value);
+  onRjWaktuTransferChange = (e) => this.onRjFieldChange("waktuTransfer", e.target.value);
+  onRjStatusAlurChange = (e) => this.onRjFieldChange("statusAlur", e.target.value);
+  onRjStateChange = (e) => this.onRjFieldChange("state", e.target.value);
+  onRjEskalasiKeChange = (e) => this.onRjFieldChange("eskalasiKe", e.target.value);
+  onRjCatatanChange = (e) => this.onRjFieldChange("catatan", e.target.value);
+  downloadJalanExcel = () => {
+    const header = ["Tanggal","Shift","RM","Nama","Diagnosis","Unit","Status Alur","Transit(jam)","Jam Datang","Hambatan","Hasil Koordinasi","Tujuan","Jam Pindah Ruangan","Status","Eskalasi Ke","Catatan"];
+    const data = [header];
+    this.state.rawatJalanRows.forEach((r) => {
+      data.push([r.tgl, r.shift, r.rm, r.nama, r.dx, r.unit, r.statusAlur, r.transitJamInput, r.jamDatang, r.hambatan, r.hasilKoordinasi, r.tujuan, r.waktuTransfer, r.state, r.eskalasiKe, r.catatan]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Rawat Jalan");
+    XLSX.writeFile(wb, "rawat-jalan.xlsx");
+  };
+  cancelJalanEdit = () => this.setState({ rawatJalanView: "list", editingJalanId: null, rjDraft: null });
+  saveAndBackJalan = () => {
+    const d = this.state.rjDraft;
+    this.setState((s) => {
+      const exists = s.rawatJalanRows.some((r) => r.id === d.id);
+      const rows = exists ? s.rawatJalanRows.map((r) => (r.id === d.id ? d : r)) : [d, ...s.rawatJalanRows];
+      return { rawatJalanRows: rows, rawatJalanView: "list", editingJalanId: null, rjDraft: null };
+    });
+  };
+
+  onRekapMonthChange = (e) => this.setState({ rekapMonth: e.target.value });
+  onRekapKlaimManualChange = (e) => {
+    const month = this.state.rekapMonth;
+    this.setState((s) => ({ rekapKlaimManual: { ...s.rekapKlaimManual, [month]: e.target.value } }));
+  };
+  computeRevenueAnalysis(monthYm) {
+    const monthPatients = this.state.rawatInapRows.filter((p) => ym(p.tglMasuk) === monthYm);
+    const labels = [
+      ["medicalGas", "Medical Gas"], ["medicalSupplies", "Medical Supplies"], ["medicine", "Medicine"],
+      ["ambulance", "Ambulance"], ["lab", "Lab"], ["bloodBank", "Blood Bank"],
+    ];
+    const breakdown = labels.map(([key, label]) => ({
+      label, value: fmtRp(monthPatients.reduce((sum, p) => sum + (p.cost[key] || 0), 0)),
+    }));
+    const totalUnitCostNum = monthPatients.reduce((sum, p) => sum + costTotal(p.cost), 0);
+    const billDiajukanNum = monthPatients.reduce((sum, p) => sum + (p.billTotal || 0), 0);
+    const klaimManualInput = this.state.rekapKlaimManual[monthYm] || "";
+    const klaimNum = parseRp(klaimManualInput);
+    const pctRevenue = billDiajukanNum > 0 ? ((klaimNum / billDiajukanNum) * 100).toFixed(1) + "%" : "-";
+    const marginNominal = fmtRp(klaimNum - totalUnitCostNum);
+    return {
+      breakdown, totalUnitCost: fmtRp(totalUnitCostNum), billDiajukan: fmtRp(billDiajukanNum), klaimManualInput,
+      pctRevenue, marginNominal,
+    };
+  }
+  computeLosDiscAnalysis(monthYm) {
+    const rows = this.state.rawatInapRows
+      .filter((p) => ym(p.tglMasuk) === monthYm && p.billTotal > 0)
+      .map((p) => {
+        const los = computeLOS(p);
+        const discPct = 100 - (p.estimasiKlaim / p.billTotal) * 100;
+        return { p, los, discPct };
+      })
+      .filter((x) => x.discPct > 60)
+      .sort((a, b) => b.discPct - a.discPct)
+      .map(({ p, los, discPct }) => {
+        const gap = p.billTotal - p.estimasiKlaim;
+        const losNote = los > 10 ? `LOS sangat panjang (${los} hari) memperbesar akumulasi biaya perawatan` : los > 5 ? `LOS di atas rata-rata (${los} hari)` : `LOS ${los} hari`;
+        const keterangan = `${losNote}; selisih billing vs estimasi klaim Rp ${gap.toLocaleString("id-ID")} (${discPct.toFixed(1)}% dari bill) — kemungkinan komponen obat/alkes/lab di luar tarif INA-CBG`;
+        return {
+          nama: p.nama, dx: p.diagnoses.map((d) => d.label).join(", ") || "-",
+          losFmt: los + " hr", billFmt: fmtRp(p.billTotal), estimasiFmt: fmtRp(p.estimasiKlaim),
+          discFmt: discPct.toFixed(1) + "%", keterangan,
+        };
+      });
+    return rows;
+  }
+  computeLosDiscMinimal(monthYm) {
+    const rows = this.state.rawatInapRows
+      .filter((p) => ym(p.tglMasuk) === monthYm && p.billTotal > 0)
+      .map((p) => {
+        const los = computeLOS(p);
+        const discPct = 100 - (p.estimasiKlaim / p.billTotal) * 100;
+        return { p, los, discPct };
+      })
+      .filter((x) => x.discPct < 40)
+      .sort((a, b) => a.discPct - b.discPct)
+      .map(({ p, los, discPct }) => {
+        const losNote = los <= 3 ? `LOS singkat (${los} hari) menunjukkan penanganan efisien` : `LOS ${los} hari`;
+        const keterangan = `${losNote}; diskon BPJS minimal (${discPct.toFixed(1)}%) — estimasi klaim mendekati billing, kemungkinan diagnosis tidak kompleks dan komponen biaya sesuai tarif INA-CBG`;
+        return {
+          nama: p.nama, dx: p.diagnoses.map((d) => d.label).join(", ") || "-",
+          losFmt: los + " hr", billFmt: fmtRp(p.billTotal), estimasiFmt: fmtRp(p.estimasiKlaim),
+          discFmt: discPct.toFixed(1) + "%", keterangan,
+        };
+      });
+    return rows;
+  }
+  setPengaturanTab = (t) => this.setState({ pengaturanTab: t });
+  toggleMasterData = (key) => this.setState((s) => ({ masterDataOpen: s.masterDataOpen === key ? null : key }));
+  onNewRuangChange = (e) => this.setState({ newRuangValue: e.target.value });
+  addRuang = () => this.setState((s) => {
+    const v = s.newRuangValue.trim();
+    if (!v || s.ruangList.includes(v)) return { newRuangValue: "" };
+    return { ruangList: [...s.ruangList, v], newRuangValue: "" };
+  });
+  deleteRuang = (v) => this.setState((s) => ({ ruangList: s.ruangList.filter((x) => x !== v) }));
+  onNewJaminanChange = (e) => this.setState({ newJaminanValue: e.target.value });
+  addJaminan = () => this.setState((s) => {
+    const v = s.newJaminanValue.trim();
+    if (!v || s.jaminanList.includes(v)) return { newJaminanValue: "" };
+    return { jaminanList: [...s.jaminanList, v], newJaminanValue: "" };
+  });
+  deleteJaminan = (v) => this.setState((s) => ({ jaminanList: s.jaminanList.filter((x) => x !== v) }));
+  toggleTarifTable = () => this.setState((s) => ({ tarifTableOpen: !s.tarifTableOpen }));
+  addTarifRow = () => this.setState((s) => ({ tarifRows: [...s.tarifRows, { id: cid(), code: "", diagnosis: "", dxSekunder: "", tindakanIcd9: "", rate: 0, rateInput: "" }], tarifTableOpen: true }));
+  deleteTarifRow = (id) => this.setState((s) => ({ tarifRows: s.tarifRows.filter((r) => r.id !== id) }));
+  updateTarifField = (id, field, value) => this.setState((s) => ({ tarifRows: s.tarifRows.map((r) => (r.id === id ? { ...r, [field]: value } : r)) }));
+  estimateFromDiagnoses(diagnoses) {
+    if (!diagnoses || diagnoses.length === 0) return 0;
+    return diagnoses.reduce((sum, d) => {
+      const codePart = (d.label || "").split(" ")[0];
+      const match = this.state.tarifRows.find((r) => r.code === codePart);
+      const rate = match ? parseRp(match.rateInput) : 0;
+      return sum + (match ? rate : (d.label ? DEFAULT_ICD_RATE : 0));
+    }, 0);
+  }
+  exportPdf = () => window.print();
+  exportRekapExcel = () => {
+    const rows = this.computeIndikatorRows(this.state.rekapMonth);
+    const indikatorData = [["Indikator","Target","Bulan Ini","Bulan Lalu","Trend"], ...rows.map((r) => [r.label, r.target, r.ini, r.lalu, r.trend])];
+    const kendala = this.state.kendalaRows.filter((k) => ym(k.tgl) === this.state.rekapMonth);
+    const kendalaData = [["Tanggal","Kendala","Rekomendasi MPP","Hasil Rekomendasi","Progress"], ...kendala.map((k) => [k.tgl, k.kendala, k.rekomendasiMpp || "", k.solusi, k.progress])];
+    const revenue = this.computeRevenueAnalysis(this.state.rekapMonth);
+    const revenueData = [["Komponen","Total"], ...revenue.breakdown.map((b) => [b.label, b.value]),
+      ["Total Unit Cost", revenue.totalUnitCost], ["Bill RS yang Diajukan", revenue.billDiajukan], ["Total Klaim INACBGs", revenue.klaimManualInput]];
+    const losDisc = this.computeLosDiscAnalysis(this.state.rekapMonth);
+    const losDiscData = [["Nama","Diagnosis","LOS","Bill Total","Estimasi Klaim","Disc BPJS","Keterangan"], ...losDisc.map((r) => [r.nama, r.dx, r.losFmt, r.billFmt, r.estimasiFmt, r.discFmt, r.keterangan])];
+    const losDiscMin = this.computeLosDiscMinimal(this.state.rekapMonth);
+    const losDiscMinData = [["Nama","Diagnosis","LOS","Bill Total","Estimasi Klaim","Disc BPJS","Keterangan"], ...losDiscMin.map((r) => [r.nama, r.dx, r.losFmt, r.billFmt, r.estimasiFmt, r.discFmt, r.keterangan])];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(indikatorData), "Indikator Kinerja");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(revenueData), "Analisis Revenue");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(kendalaData), "Kendala Layanan");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(losDiscData), "Analisis LOS-Disc Besar");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(losDiscMinData), "Analisis LOS-Disc Minimal");
+    XLSX.writeFile(wb, "rekap-bulanan-" + this.state.rekapMonth + ".xlsx");
+  };
+
+  computeStatsForMonth(ymStr) {
+    const inap = this.state.rawatInapRows;
+    const jalan = this.state.rawatJalanRows;
+    const totalHariRawat = inap.reduce((sum, p) => sum + overlapDaysInMonth(p, ymStr), 0);
+    const bor = ((totalHariRawat / (BEDS * daysInMonth(ymStr))) * 100).toFixed(1) + "%";
+    const dischargedInMonth = inap.filter((p) => p.status === "Discharged" && ym(p.tglPulang) === ymStr).length;
+    const bto = (dischargedInMonth / BEDS).toFixed(2) + "x";
+    const transitCount = jalan.filter((r) => ym(r.tgl) === ymStr && parseFloat(r.transitJamInput) > 6).length;
+    const jumlahDikelola = jalan.filter((r) => ym(r.tgl) === ymStr).length;
+    const monthPatients = inap.filter((p) => ym(p.tglMasuk) === ymStr);
+    const totalCost = monthPatients.reduce((sum, p) => sum + costTotal(p.cost), 0);
+    const unitCost = monthPatients.length ? fmtRp(totalCost / monthPatients.length) : fmtRp(0);
+    const totalKlaim = fmtRp(monthPatients.reduce((sum, p) => sum + (p.claimInacbgs || 0), 0));
+    return { bor, bto, transitCount, jumlahDikelola, unitCost, totalKlaim, totalHariRawat };
+  }
+
+  computeIndikatorRows(monthYm) {
+    const stats = this.computeStatsForMonth(monthYm);
+    const pYm = prevMonth(monthYm);
+    const prevStats = this.computeStatsForMonth(pYm);
+    return [
+      { label: "Jumlah pasien dikelola MPP (alur)", target: "-", ini: String(stats.jumlahDikelola), lalu: String(prevStats.jumlahDikelola), trend: stats.jumlahDikelola >= prevStats.jumlahDikelola ? "↑" : "↓" },
+      { label: "Bed Occupancy Rate (BOR)", target: "60–85%", ini: stats.bor, lalu: prevStats.bor, trend: parseFloat(stats.bor) <= parseFloat(prevStats.bor) ? "↓" : "↑" },
+      { label: "Bed Turn Over (BTO)", target: "-", ini: stats.bto, lalu: prevStats.bto, trend: "-" },
+      { label: "Kasus pasien transit >6 jam", target: "0 kasus", ini: String(stats.transitCount), lalu: String(prevStats.transitCount), trend: stats.transitCount <= prevStats.transitCount ? "↓" : "↑" },
+      { label: "Unit Cost Ranap", target: "-", ini: stats.unitCost, lalu: prevStats.unitCost, trend: "-" },
+    ];
+  }
+
+  renderVals() {
+    const { page, sidebarOpen, isMobile } = this.state;
+
+    const sidebarStyle = sidebarOpen
+      ? `width:210px; flex:none; background:#fff; border-right:1px solid #e2e8f0; display:flex; flex-direction:column; padding:16px 0; overflow:hidden; transition:width .15s; ${isMobile ? "position:absolute; left:0; top:0; bottom:0; z-index:30; box-shadow:2px 0 12px rgba(15,23,42,0.15);" : ""}`
+      : `width:0; flex:none; background:#fff; border-right:none; display:flex; flex-direction:column; padding:16px 0; overflow:hidden; transition:width .15s;`;
+
+    const navItems = NAV_ITEMS.map((label) => {
+      const active = label === page;
+      return {
+        label,
+        onClick: () => this.navTo(label),
+        style: `display:flex; align-items:center; gap:10px; padding:9px 14px; border-radius:8px; cursor:pointer; font-size:13.5px; ${active ? "background:#eff6ff; color:#2563eb; font-weight:600; border-left:4px solid #2563eb; margin-left:-4px; padding-left:10px;" : "color:#475569;"}`,
+        dotStyle: `width:18px; height:18px; border-radius:6px; border:2px solid ${active ? "#2563eb" : "#94a3b8"}; display:inline-block; flex:none;`,
+      };
+    });
+
+    const jumlahRanapAktif = this.state.rawatInapRows.filter((p) => p.status === "Inpatients" && ym(p.tglMasuk) === ym(this.state.tanggalRanap)).length;
+
+    const todos = this.state.todos.map((t) => ({
+      text: t.text,
+      onToggle: () => this.toggleTodo(t.id),
+      onDelete: () => this.deleteTodo(t.id),
+      boxStyle: `width:16px; height:16px; border-radius:4px; border:2px solid #2563eb; flex:none; display:inline-block; cursor:pointer; ${t.done ? "background:#2563eb;" : ""}`,
+      textStyle: t.done ? "text-decoration:line-through; color:#94a3b8;" : "color:#334155;",
+    }));
+
+    const dashboardStats = this.computeStatsForMonth(this.state.dashboardRekapMonth);
+    const dashboardMonthInap = this.state.rawatInapRows.filter((p) => ym(p.tglMasuk) === this.state.dashboardRekapMonth).map((p) => ({ nama: p.nama, tglMasuk: p.tglMasuk }));
+    const dashboardMonthJalan = this.state.rawatJalanRows.filter((r) => ym(r.tgl) === this.state.dashboardRekapMonth).map((r) => ({ nama: r.nama, tgl: r.tgl }));
+
+    const statCards = [
+      { num: String(this.state.rawatJalanRows.filter((r) => ym(r.tgl) === this.state.dashboardRekapMonth && parseFloat(r.transitJamInput) > 6).length), label: "Pasien Transit >6 Jam" },
+      { num: dashboardStats.bor, label: "Bed Occupancy Rate" },
+      { num: String(jumlahRanapAktif), label: "Pasien Ranap Aktif" },
+      { num: String(this.state.rawatJalanRows.filter((r) => ym(r.tgl) === this.state.dashboardRekapMonth && r.state === "Eskalasi").length), label: "Perlu Eskalasi" },
+    ];
+
+    const sortedKendala = [...this.state.kendalaRows].sort((a, b) => (b.tgl || "").localeCompare(a.tgl || ""));
+    const kendalaRows = sortedKendala.map((r) => ({
+      ...r,
+      onTglChange: (e) => this.updateKendala(r.id, "tgl", e.target.value),
+      onKendalaChange: (e) => this.updateKendala(r.id, "kendala", e.target.value),
+      onRekomendasiMppChange: (e) => this.updateKendala(r.id, "rekomendasiMpp", e.target.value),
+      onSolusiChange: (e) => this.updateKendala(r.id, "solusi", e.target.value),
+      onProgressChange: (e) => this.updateKendala(r.id, "progress", e.target.value),
+      onDelete: () => this.deleteKendala(r.id),
+      progressStyle: `width:100%; border:none; font-size:12px; padding:4px; font-weight:600; color:${r.progress === "SELESAI" ? "#059669" : "#d97706"};`,
+    }));
+
+    const filteredInap = this.getFilteredInap();
+    const rawatInapRows = filteredInap.map((p) => {
+      const los = computeLOS(p);
+      const cTotal = costTotal(p.cost);
+      const claimPct = p.billTotal ? ((p.estimasiKlaim / p.billTotal) * 100).toFixed(2) + "%" : "#N/A";
+      const unclaimPct = p.billTotal ? (100 - (p.estimasiKlaim / p.billTotal) * 100).toFixed(2) + "%" : "#N/A";
+      return {
+        id: p.id, status: p.status, jaminan: p.jaminan, ruang: p.ruang, nama: p.nama, dpjp: p.dpjp,
+        dx: p.diagnoses.map((d) => d.label).join(", "), los: los + " hr",
+        billFmt: fmtRp(p.billTotal), costFmt: fmtRp(cTotal), claimInacbgsFmt: fmtRp(p.claimInacbgs),
+        claimPct, unclaimPct,
+        onClick: () => this.openInapDetail(p.id),
+        statusStyle: `font-size:10px; padding:2px 8px; border-radius:999px; display:inline-flex; align-items:center; ${p.status === "Inpatients" ? "background:#2563eb; color:#fff;" : "background:#e2e8f0; color:#475569;"}`,
+      };
+    });
+
+    const draft = this.state.draft;
+    let draftLos = "", draftDiagnoses = [], draftTindakan = [], draftRemarks = [], draftAdminChecklist = [], draftCostTotalFmt = "", draftClaimPct = "", draftUnclaimPct = "";
+    if (draft) {
+      draftLos = computeLOS(draft) + " hari";
+      draftDiagnoses = draft.diagnoses.map((dx) => {
+        const isSearching = this.state.activeDxSearchId === dx.id;
+        const matchesRaw = isSearching ? searchIcd10(dx.label, 8) : [];
+        return {
+        id: dx.id, label: dx.label, hasChecklist: dx.checklist.length > 0,
+        onLabelChange: (e) => this.updateDxLabel(dx.id, e.target.value),
+        onFocus: () => this.focusDxSearch(dx.id),
+        onBlur: this.blurDxSearch,
+        showDropdown: isSearching && dx.label.trim().length >= 2,
+        noMatch: isSearching && dx.label.trim().length >= 2 && matchesRaw.length === 0,
+        matches: matchesRaw.map(([code, desc]) => ({ code, desc, onSelect: () => this.selectDxIcd(dx.id, code, desc) })),
+        onDelete: () => this.deleteDiagnosis(dx.id),
+        addChecklistItem: () => this.addChecklistItem(dx.id),
+        checklist: dx.checklist.map((c) => ({
+          id: c.id, label: c.label, note: c.note,
+          onToggle: () => this.toggleChecklist(dx.id, c.id),
+          onNoteChange: (e) => this.updateChecklistNote(dx.id, c.id, e.target.value),
+          onLabelChange: (e) => this.updateChecklistLabel(dx.id, c.id, e.target.value),
+          onDelete: () => this.deleteChecklistItem(dx.id, c.id),
+          boxStyle: `width:14px; height:14px; border-radius:4px; border:2px solid ${c.checked ? "#2563eb" : "#94a3b8"}; display:inline-block; cursor:pointer; ${c.checked ? "background:#2563eb;" : ""}`,
+        })),
+      };});
+      draftTindakan = (draft.tindakan || []).map((t) => {
+        const isSearching = this.state.activeTkSearchId === t.id;
+        const matchesRaw = isSearching ? searchIcd9(t.label, 6) : [];
+        return {
+          id: t.id, label: t.label, note: t.note,
+          onLabelChange: (e) => this.updateTindakanLabel(t.id, e.target.value),
+          onFocus: () => this.focusTindakanSearch(t.id),
+          onBlur: this.blurTindakanSearch,
+          showDropdown: isSearching && t.label.trim().length >= 2,
+          matches: matchesRaw.map((m) => ({ code: m.code, desc: m.desc, onSelect: () => this.selectTindakanIcd9(t.id, m.code, m.desc) })),
+          onToggle: () => this.toggleTindakan(t.id),
+          onNoteChange: (e) => this.updateTindakanNote(t.id, e.target.value),
+          onDelete: () => this.deleteTindakan(t.id),
+          boxStyle: `width:14px; height:14px; border-radius:4px; border:2px solid ${t.checked ? "#2563eb" : "#94a3b8"}; display:inline-block; cursor:pointer; flex:none; ${t.checked ? "background:#2563eb;" : ""}`,
+        };
+      });
+      draftRemarks = draft.remarks.map((r) => ({ id: r.id, text: r.text, onChange: (e) => this.updateRemark(r.id, e.target.value), onDelete: () => this.deleteRemark(r.id) }));
+      draftAdminChecklist = draft.adminChecklist.map((c) => ({
+        id: c.id, label: c.label,
+        onToggle: () => this.toggleAdminChecklist(c.id),
+        boxStyle: `width:16px; height:16px; border-radius:4px; border:2px solid ${c.checked ? "#2563eb" : "#94a3b8"}; display:inline-block; flex:none; ${c.checked ? "background:#2563eb;" : ""}`,
+      }));
+      draftCostTotalFmt = fmtRp(parseRp(draft.cost.medicalGasInput) + parseRp(draft.cost.medicalSuppliesInput) + parseRp(draft.cost.medicineInput) + parseRp(draft.cost.ambulanceInput) + parseRp(draft.cost.labInput) + parseRp(draft.cost.bloodBankInput));
+      const bill = parseRp(draft.billTotalInput), est = parseRp(draft.estimasiKlaimInput);
+      draftClaimPct = bill ? ((est / bill) * 100).toFixed(2) + "%" : "#N/A";
+      draftUnclaimPct = bill ? (100 - (est / bill) * 100).toFixed(2) + "%" : "#N/A";
+    }
+
+    const dpjpOptions = [...new Set(this.state.rawatInapRows.map((p) => p.dpjp))];
+
+    const stateColors = {
+      Eskalasi: "background:#dc2626; color:#fff;",
+      Proses: "background:#fffbeb; color:#b45309; border:1px solid #fbbf24;",
+      Selesai: "background:#ecfdf5; color:#047857; border:1px solid #34d399;",
+    };
+    const jf = this.state.jalanFilter;
+    const filteredJalan = this.state.rawatJalanRows.filter((r) =>
+      (jf.state === "Semua" || r.state === jf.state) &&
+      (jf.unit === "Semua" || r.unit === jf.unit) &&
+      (jf.shift === "Semua" || r.shift === jf.shift) &&
+      (!jf.bulan || ym(r.tgl) === jf.bulan)
+    ).sort((a, b) => (b.tgl || "").localeCompare(a.tgl || ""));
+    const rawatJalanRows = filteredJalan.map((r) => ({
+      ...r,
+      transitJam: r.transitJamInput,
+      tglShift: r.tgl + " " + r.shift,
+      onClick: () => this.openJalanEdit(r.id),
+      rowStyle: r.state === "Selesai" ? "opacity:0.6;" : "",
+      stateStyle: `font-size:10px; padding:2px 8px; border-radius:999px; display:inline-flex; align-items:center; ${stateColors[r.state]}`,
+    }));
+
+    const rekapStats = this.computeStatsForMonth(this.state.rekapMonth);
+    const indikatorRows = this.computeIndikatorRows(this.state.rekapMonth);
+    const rekapKendala = this.state.kendalaRows.filter((k) => ym(k.tgl) === this.state.rekapMonth).sort((a, b) => (b.tgl || "").localeCompare(a.tgl || "")).map((k) => ({
+      tgl: k.tgl, kendala: k.kendala, progress: k.progress, progressColor: `color:${k.progress === "SELESAI" ? "#059669" : "#d97706"};`,
+    }));
+
+    const pengaturanTabs = PENGATURAN_TABS.map((label) => {
+      const active = label === this.state.pengaturanTab;
+      return {
+        label,
+        onClick: () => this.setPengaturanTab(label),
+        style: `padding:10px 16px; font-size:13.5px; cursor:pointer; ${active ? "background:#eff6ff; color:#2563eb; font-weight:600; border-left:4px solid #2563eb;" : "color:#475569;"}`,
+      };
+    });
+
+    return {
+      pageTitle: TITLES[page],
+      sidebarStyle,
+      toggleSidebar: this.toggleSidebar,
+      refreshData: this.refreshData,
+      refreshLabel: this.state.lastRefreshedAt ? "Refresh Data" : "Refresh Data",
+      showBackdrop: isMobile && sidebarOpen,
+      navItems,
+      isDashboard: page === "Dashboard",
+      isRawatInapList: page === "Rawat Inap" && this.state.rawatInapView === "list",
+      isRawatInapDetail: page === "Rawat Inap" && this.state.rawatInapView === "detail",
+      isRawatJalanList: page === "Rawat Jalan" && this.state.rawatJalanView === "list",
+      isRawatJalanForm: page === "Rawat Jalan" && this.state.rawatJalanView === "form",
+      isRekapBulanan: page === "Rekap Bulanan",
+      isPengaturan: page === "Pengaturan",
+      tanggalRanap: this.state.tanggalRanap,
+      onTanggalRanapChange: this.onTanggalRanapChange,
+      jumlahRanapAktif,
+      pasienMasukHariIni: this.state.pasienMasukHariIni,
+      onPasienMasukChange: this.onPasienMasukChange,
+      pasienPulangHariIni: this.state.pasienPulangHariIni,
+      onPasienPulangChange: this.onPasienPulangChange,
+      todos,
+      isAddingTodo: this.state.isAddingTodo,
+      newTodoText: this.state.newTodoText,
+      onNewTodoChange: this.onNewTodoChange,
+      startAddTodo: this.startAddTodo,
+      commitNewTodo: this.commitNewTodo,
+      dashboardRekapMonth: this.state.dashboardRekapMonth,
+      onDashboardRekapMonthChange: this.onDashboardRekapMonthChange,
+      dashboardStats,
+      borFormula: "BOR = (Total Hari Rawat ÷ (Jumlah TT × Hari Periode)) × 100%. Asumsi 50 TT.",
+      showDashboardDetail: this.state.showDashboardDetail,
+      dashboardDetailToggleLabel: this.state.showDashboardDetail ? "▲ Tutup Detail" : "▾ Lihat Data Bulan Ini",
+      toggleDashboardDetail: this.toggleDashboardDetail,
+      dashboardMonthInap, dashboardMonthJalan,
+      statCards,
+      kendalaRows,
+      isAddingKendala: this.state.isAddingKendala,
+      addKendalaRow: this.addKendalaRow,
+      saveKendala: this.saveKendala,
+      inapFilter: this.state.inapFilter,
+      onInapFilterStatusChange: this.onInapFilterStatusChange,
+      onInapFilterRuangChange: this.onInapFilterRuangChange,
+      onInapFilterJaminanChange: this.onInapFilterJaminanChange,
+      onInapFilterDpjpChange: this.onInapFilterDpjpChange,
+      onInapFilterBulanChange: this.onInapFilterBulanChange,
+      ruangOptions: this.state.ruangList, jaminanOptions: this.state.jaminanList, statusOptions: STATUS_OPTIONS, dpjpOptions,
+
+      rawatInapHeaders: ["Status","Jaminan","Ruang","Nama / RM","DPJP","Diagnosis","LOS","Bill Total","Cost/BHP","Claim INACBGs","Claim %","Unclaim %"],
+      rawatInapRows,
+      draft, draftLos, draftDiagnoses, draftTindakan, addTindakan: this.addTindakan, draftRemarks, draftCostTotalFmt, draftClaimPct, draftUnclaimPct,
+      adminChecklist: draftAdminChecklist,
+      onDraftStatusChange: this.onDraftStatusChange, onDraftJaminanChange: this.onDraftJaminanChange, onDraftRuangChange: this.onDraftRuangChange,
+      onDraftNamaChange: this.onDraftNamaChange, onDraftDpjpChange: this.onDraftDpjpChange,
+      onDraftTglMasukChange: this.onDraftTglMasukChange, onDraftTglPulangChange: this.onDraftTglPulangChange,
+      onDraftBillChange: this.onDraftBillChange, onDraftEstimasiChange: this.onDraftEstimasiChange, onDraftClaimInacbgsChange: this.onDraftClaimInacbgsChange,
+      onCostMedicalGasChange: this.onCostMedicalGasChange,
+      onCostMedicalSuppliesChange: this.onCostMedicalSuppliesChange,
+      onCostMedicineChange: this.onCostMedicineChange,
+      onCostBloodBankChange: this.onCostBloodBankChange,
+      onCostAmbulanceChange: this.onCostAmbulanceChange,
+      onCostLabChange: this.onCostLabChange,
+      icdOptions: ICD10_DB.map((d) => d.label),
+      deletePatient: this.deletePatient,
+      cancelInapEdit: this.cancelInapEdit,
+      addNewPatient: this.addNewPatient,
+      downloadInapExcel: this.downloadInapExcel,
+      addDiagnosis: this.addDiagnosis, addRemark: this.addRemark,
+      saveAndBackInap: this.saveAndBackInap,
+      jalanFilter: this.state.jalanFilter,
+      onJalanFilterStateChange: this.onJalanFilterStateChange, onJalanFilterUnitChange: this.onJalanFilterUnitChange,
+      onJalanFilterShiftChange: this.onJalanFilterShiftChange, onJalanFilterBulanChange: this.onJalanFilterBulanChange,
+      rawatJalanHeaders: ["Tgl/Shift","RM","Nama","Unit","Status Alur","Transit(j)","Jam Datang","Hasil Koordinasi","Tujuan","Status"],
+      rawatJalanRows,
+      openRawatJalanForm: this.openRawatJalanForm,
+      downloadJalanExcel: this.downloadJalanExcel,
+      rjDraft: this.state.rjDraft,
+      onRjTglChange: this.onRjTglChange, onRjShiftChange: this.onRjShiftChange, onRjRmChange: this.onRjRmChange, onRjUnitChange: this.onRjUnitChange,
+      onRjNamaChange: this.onRjNamaChange, onRjDxChange: this.onRjDxChange, onRjJamDatangChange: this.onRjJamDatangChange,
+      onRjTransitJamChange: this.onRjTransitJamChange, onRjHambatanChange: this.onRjHambatanChange, onRjHasilKoordinasiChange: this.onRjHasilKoordinasiChange,
+      onRjTujuanChange: this.onRjTujuanChange, onRjWaktuTransferChange: this.onRjWaktuTransferChange, onRjStatusAlurChange: this.onRjStatusAlurChange,
+      onRjStateChange: this.onRjStateChange, onRjEskalasiKeChange: this.onRjEskalasiKeChange, onRjCatatanChange: this.onRjCatatanChange,
+      saveAndBackJalan: this.saveAndBackJalan,
+      cancelJalanEdit: this.cancelJalanEdit,
+      rekapMonth: this.state.rekapMonth,
+      rekapMonthLabel: monthLabel(this.state.rekapMonth),
+      onRekapMonthChange: this.onRekapMonthChange,
+      rekapStats,
+      indikatorHeaders: ["Indikator","Target","Bulan Ini","Bulan Lalu","Trend"],
+      indikatorRows,
+      rekapKendala,
+      revenueAnalysis: this.computeRevenueAnalysis(this.state.rekapMonth),
+      onRekapKlaimManualChange: this.onRekapKlaimManualChange,
+      losDiscRows: this.computeLosDiscAnalysis(this.state.rekapMonth),
+      losDiscEmpty: this.computeLosDiscAnalysis(this.state.rekapMonth).length === 0,
+      losDiscMinRows: this.computeLosDiscMinimal(this.state.rekapMonth),
+      losDiscMinEmpty: this.computeLosDiscMinimal(this.state.rekapMonth).length === 0,
+      exportPdf: this.exportPdf,
+      exportRekapExcel: this.exportRekapExcel,
+      pengaturanTabs,
+      addTarifRow: this.addTarifRow,
+      toggleTarifTable: this.toggleTarifTable,
+      tarifTableOpen: this.state.tarifTableOpen,
+      tarifToggleLabel: this.state.tarifTableOpen ? "Tutup" : "Kelola / Tambah",
+      tarifRows: this.state.tarifRows.map((r) => ({
+        id: r.id, code: r.code, diagnosis: r.diagnosis, dxSekunder: r.dxSekunder, tindakanIcd9: r.tindakanIcd9, rateInput: r.rateInput,
+        onCodeChange: (e) => this.updateTarifField(r.id, "code", e.target.value),
+        onDiagnosisChange: (e) => this.updateTarifField(r.id, "diagnosis", e.target.value),
+        onDxSekunderChange: (e) => this.updateTarifField(r.id, "dxSekunder", e.target.value),
+        onTindakanChange: (e) => this.updateTarifField(r.id, "tindakanIcd9", e.target.value),
+        onRateChange: (e) => this.updateTarifField(r.id, "rateInput", e.target.value),
+        onDelete: () => this.deleteTarifRow(r.id),
+      })),
+      masterDataRows: [
+        {
+          label: "Daftar Ruang", open: this.state.masterDataOpen === "ruang",
+          toggleLabel: this.state.masterDataOpen === "ruang" ? "Tutup" : "Kelola",
+          onToggle: () => this.toggleMasterData("ruang"),
+          items: this.state.ruangList.map((v) => ({ label: v, deletable: true, onDelete: () => this.deleteRuang(v) })),
+          addable: true, newValue: this.state.newRuangValue, onNewValueChange: this.onNewRuangChange, onAdd: this.addRuang,
+        },
+        {
+          label: "Jenis Jaminan", open: this.state.masterDataOpen === "jaminan",
+          toggleLabel: this.state.masterDataOpen === "jaminan" ? "Tutup" : "Kelola",
+          onToggle: () => this.toggleMasterData("jaminan"),
+          items: this.state.jaminanList.map((v) => ({ label: v, deletable: true, onDelete: () => this.deleteJaminan(v) })),
+          addable: true, newValue: this.state.newJaminanValue, onNewValueChange: this.onNewJaminanChange, onAdd: this.addJaminan,
+        },
+        {
+          label: "Daftar DPJP & Ka. Unit", open: this.state.masterDataOpen === "dpjp",
+          toggleLabel: this.state.masterDataOpen === "dpjp" ? "Tutup" : "Kelola",
+          onToggle: () => this.toggleMasterData("dpjp"),
+          items: dpjpOptions.map((v) => ({ label: v, deletable: false })),
+          addable: false, newValue: "", onNewValueChange: () => {}, onAdd: () => {},
+        },
+      ],
+    };
+  }
+}
+
+</script>
+</body>
+</html>
